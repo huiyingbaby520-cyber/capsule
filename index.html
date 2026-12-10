@@ -277,6 +277,16 @@
       #invoiceCard table.invoice tr.total td { font-size: 11pt; }
       #invoiceCard tr { page-break-inside: avoid; }
     }
+    /* 金額預設遮住，按「顯示金額」或點數字才看得到 */
+    body:not(.show-money) .big.mask { color: transparent !important; position: relative; }
+    body:not(.show-money) .big.mask::after { content: "＊＊＊＊"; color: var(--muted); position: absolute; left: 0; top: 0; }
+    .big.mask { cursor: pointer; }
+    /* 折疊卡片：點標題的 ＋ 才展開 */
+    .card.fold:not(.open) > :not(.card-head) { display: none; }
+    .card.fold .card-head h2 { cursor: pointer; user-select: none; }
+    .card.fold .card-head h2::before { content: "＋ "; color: var(--muted); }
+    .card.fold.open .card-head h2::before { content: "－ "; }
+    .card.fold:not(.open) .card-head { margin-bottom: 0; }
   </style>
 </head>
 <body class="locked role-staff">
@@ -319,6 +329,7 @@
     <div class="settings">
       <label>查看月份 <input type="month" id="viewMonth"></label>
       <span class="admin-badge" id="roleBadge"></span>
+      <button type="button" class="btn ghost small" id="moneyBtn">👁 顯示金額</button>
       <label class="secret" hidden>每顆單價 $ <input type="number" id="price" step="0.001" min="0"></label>    </div>
   </header>
 
@@ -337,19 +348,19 @@
     </div>
     <div class="card secret">
       <div class="label" id="lblIncome">本月收入</div>
-      <div class="big income" id="sumIncome">$0</div>
+      <div class="big income mask" id="sumIncome">$0</div>
     </div>
     <div class="card">
       <div class="label" id="lblExpense">本月支出</div>
-      <div class="big expense" id="sumExpense">$0</div>
+      <div class="big expense mask" id="sumExpense">$0</div>
     </div>
     <div class="card secret">
       <div class="label" id="lblProfit">本月利潤</div>
-      <div class="big" id="sumProfit">$0</div>
+      <div class="big mask" id="sumProfit">$0</div>
     </div>
     <div class="card">
       <div class="label">今天花了</div>
-      <div class="big expense" id="todaySpent">$0</div>
+      <div class="big expense mask" id="todaySpent">$0</div>
     </div>
   </div>
 
@@ -428,8 +439,8 @@
   </div>
 
   <!-- 新增紀錄 -->
-  <div class="card">
-    <div class="card-head"><h2>新增紀錄</h2></div>
+  <div class="card fold">
+    <div class="card-head"><h2>新增出貨／支出</h2></div>
     <div class="type-switch">
       <button type="button" id="btnIncome" class="inc-btn on">出貨明細</button>
       <button type="button" id="btnExpense" class="exp-btn">支出</button>
@@ -479,7 +490,7 @@
   </div>
 
   <!-- 工作日誌 -->
-  <div class="card" id="logCard">
+  <div class="card fold" id="logCard">
     <div class="card-head no-print">
       <h2 id="logTitle">工作日誌</h2>
       <span style="display:flex;gap:6px;flex-wrap:wrap">
@@ -553,10 +564,10 @@
   </div>
 
   <!-- 請款單 -->
-  <div class="card secret" id="invoiceCard">
+  <div class="card fold secret" id="invoiceCard">
     <div class="card-head no-print">
       <h2 id="invTitle">請款單</h2>
-      <button type="button" class="btn ghost" id="printBtn">列印／存成 PDF</button>
+      <span style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn ghost" id="pdfBill">請款 PDF</button><button type="button" class="btn ghost" id="pdfShip">出貨 PDF</button></span>
     </div>
     <div class="inv-settings no-print" hidden>
       <label>公司名稱 <input type="text" id="invCompany" placeholder="例如 泰暘"></label>
@@ -588,14 +599,14 @@
   </div>
 
   <!-- 支出 -->
-  <div class="card">
+  <div class="card fold">
     <div class="card-head"><h2 id="expTitle">支出明細</h2></div>
     <div class="breakdown" id="breakdown"></div>
     <ul class="records" id="expList"></ul>
   </div>
 
   <!-- 年度總覽 -->
-  <div class="card secret">
+  <div class="card fold secret">
     <div class="card-head">
       <h2 id="yearTitle">年度總覽</h2>
       <span class="sub">點一下某個月份就能切換過去</span>
@@ -2114,7 +2125,22 @@
   }
 
   $('viewMonth').addEventListener('change', render);
-  $('printBtn').addEventListener('click', () => window.print());
+  // 請款／出貨 PDF：雲端做好 PDF，用瀏覽器打開，再按「分享」傳給廠商
+  async function sendPdf(kind) {
+    if (busy) return;
+    const month = $('viewMonth').value || todayStr().slice(0, 7);
+    busy = true; showBusy(true, '正在做 PDF…（約 10 秒）');
+    try {
+      const r = await callApi('pdf', { month, kind });
+      if (r.error === 'auth' || r.status === 'pending') { applyCloud(r); return; }
+      if (r.error) { alert(r.error); return; }
+      if (liff.isInClient()) liff.openWindow({ url: r.url, external: true });
+      else if (!window.open(r.url, '_blank')) location.href = r.url;
+    } catch (e) { alert('連不上雲端，請確認網路後再試一次。'); }
+    finally { busy = false; showBusy(false); }
+  }
+  $('pdfBill').addEventListener('click', () => sendPdf('bill'));
+  $('pdfShip').addEventListener('click', () => sendPdf('ship'));
 
   // ---------- 匯入舊資料（電腦版「下載備份」的檔案，只用一次） ----------
   $('importBtn').addEventListener('click', () => $('importFile').click());
@@ -2144,6 +2170,22 @@
   resetLogForm();
   $('viewMonth').value = todayStr().slice(0, 7);
   setMode('income');
+  // 金額遮罩：每次打開都先遮住
+  function toggleMoney() {
+    const on = document.body.classList.toggle('show-money');
+    $('moneyBtn').textContent = on ? '🙈 遮住金額' : '👁 顯示金額';
+  }
+  $('moneyBtn').addEventListener('click', toggleMoney);
+  document.querySelectorAll('.big.mask').forEach(el => el.addEventListener('click', toggleMoney));
+  // 折疊卡片：點標題開關；按列印前先打開那張卡
+  document.querySelectorAll('.card.fold').forEach(c => {
+    const h = c.querySelector('.card-head h2');
+    if (h) h.addEventListener('click', () => c.classList.toggle('open'));
+  });
+  document.addEventListener('click', e => {
+    const b = e.target.closest('#printPayBtn');
+    if (b) b.closest('.card').classList.add('open');
+  }, true);
   boot();
 </script>
 </body>
