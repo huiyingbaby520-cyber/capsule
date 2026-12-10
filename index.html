@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>膠囊代工</title>
+  <title>工作日誌</title>
   <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
   <style>
     :root {
@@ -315,7 +315,7 @@
   </div>
 
   <header class="top">
-    <h1>膠囊代工收支</h1>
+    <h1>工作日誌</h1>
     <div class="settings">
       <label>查看月份 <input type="month" id="viewMonth"></label>
       <span class="admin-badge" id="roleBadge"></span>
@@ -366,7 +366,7 @@
         <datalist id="clientList"></datalist>
         <label>開單日期 <input type="date" id="oOpen"></label>
         <label>預定完成日期 <input type="date" id="oDue"></label>
-        <label>產品名 <input type="text" id="oProduct" list="productList" placeholder="例如 海藻鈣膠囊"></label>
+        <label>產品名 <input type="text" id="oProduct" list="productList" placeholder="例如 海藻鈣"></label>
         <datalist id="productList"></datalist>
         <label>批號 <input type="text" id="oLot" placeholder="例如 20261143"></label>
         <label class="full">劑型
@@ -378,8 +378,8 @@
             <label><input type="radio" name="oForm" value="粉包">粉包</label>
           </span>
         </label>
-        <label>顏色／編號 <input type="text" id="oColor" placeholder="例如 0號素食全白膠囊"></label>
-        <label>粉包／膠囊大小 <input type="text" id="oSize" placeholder="例如 600MG"></label>
+        <label>顏色／編號 <input type="text" id="oColor" placeholder="例如 0號全白"></label>
+        <label>規格大小 <input type="text" id="oSize" placeholder="例如 600MG"></label>
         <label>數量（公斤） <input type="number" id="oKg" min="0" step="any" placeholder="例如 938"></label>
         <label>每粒重量（mg，取均值）
           <span style="display:flex;gap:6px;align-items:center">
@@ -1837,7 +1837,7 @@
     // 詳細
     const detail = el('div', 'order-detail'); detail.hidden = true;
     const dl = el('dl');
-    [['劑型', o.form], ['顏色／編號', o.color], ['粉包／膠囊大小', o.size],
+    [['劑型', o.form], ['顏色／編號', o.color], ['規格大小', o.size],
      ['數量（公斤）', o.kg === '' || o.kg == null ? '' : num(o.kg) + ' 公斤'],
      ['每粒重量', avgMg(o.wMin, o.wMax) ? num(o.wMin || 0) + '～' + num(o.wMax || 0) + ' mg（均值 ' + num(avgMg(o.wMin, o.wMax)) + ' mg）' : ''],
      ['工單數量', o.pcs ? num(o.pcs) + ' 粒（參考）' : ''],
