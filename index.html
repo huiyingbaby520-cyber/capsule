@@ -1,0 +1,2150 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>膠囊代工</title>
+  <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --card: #ffffff;
+      --text: #1f2328;
+      --muted: #6b7280;
+      --border: #e2e5e9;
+      --line: #1f2328;
+      --accent: #2563eb;
+      --accent-text: #ffffff;
+      --income: #15803d;
+      --expense: #c2410c;
+      --soft: #f1f3f6;
+      --lot: #d11a1a;
+      --warn: #b45309;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #16181c;
+        --card: #1f2227;
+        --text: #e8eaed;
+        --muted: #9aa0a8;
+        --border: #30343b;
+        --line: #9aa0a8;
+        --accent: #6b9bff;
+        --accent-text: #0d1426;
+        --income: #4ade80;
+        --expense: #fb923c;
+        --soft: #272a30;
+        --lot: #ff7a7a;
+        --warn: #fbbf24;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font-family: "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+      line-height: 1.5;
+    }
+    main { max-width: 1000px; margin: 0 auto; padding: 28px 16px 48px; }
+    header.top {
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+      justify-content: space-between; margin-bottom: 16px;
+    }
+    h1 { margin: 0; font-size: 1.6rem; }
+    h2 { margin: 0; font-size: 1.1rem; }
+    h3 { margin: 16px 0 8px; font-size: 0.95rem; color: var(--muted); font-weight: 600; }
+    .settings { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; font-size: 0.9rem; color: var(--muted); }
+    .settings input { width: 140px; padding: 6px 8px; }
+    .settings input#price { width: 90px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px; margin-bottom: 16px;
+    }
+    .card-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .stats .card { margin: 0; padding: 14px 16px; }
+    .label { color: var(--muted); font-size: 0.85rem; }
+    .big { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+    .income { color: var(--income); }
+    .expense { color: var(--expense); }
+    .sub { color: var(--muted); font-size: 0.8rem; }
+    .empty { color: var(--muted); text-align: center; padding: 14px 0; }
+
+    /* 表單 */
+    .type-switch { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-bottom: 14px; }
+    .type-switch button { font: inherit; border: none; background: var(--card); color: var(--muted); padding: 8px 22px; cursor: pointer; }
+    .type-switch button.on.inc-btn { background: var(--income); color: #fff; }
+    .type-switch button.on.exp-btn { background: var(--expense); color: #fff; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+    .grid label { display: flex; flex-direction: column; gap: 4px; font-size: 0.88rem; color: var(--muted); }
+    .wide2 { grid-column: span 2; }
+    .full { grid-column: 1 / -1; }
+    @media (max-width: 440px) { .wide2 { grid-column: auto; } }
+    input, select, textarea {
+      font: inherit; color: var(--text); background: var(--bg);
+      border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px; width: 100%;
+    }
+    textarea { min-height: 64px; resize: vertical; }
+    input:disabled { opacity: 0.6; }
+    .hint { background: var(--soft); border-radius: 8px; padding: 10px 12px; font-size: 0.92rem; margin-top: 12px; white-space: pre-line; }
+    .btn {
+      font: inherit; font-weight: 700; border: none; border-radius: 8px;
+      padding: 11px 16px; cursor: pointer; background: var(--accent); color: var(--accent-text);
+    }
+    .btn.wide { width: 100%; margin-top: 12px; }
+    .btn.ghost { background: none; color: var(--text); border: 1px solid var(--border); font-weight: 400; padding: 7px 12px; font-size: 0.88rem; }
+    .btn.small { padding: 4px 10px; font-size: 0.82rem; font-weight: 400; }
+    .btn-row { display: flex; gap: 8px; margin-top: 12px; }
+    .btn-row .btn { flex: 1; }
+    .del {
+      font: inherit; font-size: 0.8rem; background: none; color: var(--expense);
+      border: 1px solid var(--expense); border-radius: 6px; padding: 2px 8px; cursor: pointer; white-space: nowrap;
+    }
+
+    /* 工單 */
+    .checks { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--text); }
+    .checks label { flex-direction: row; align-items: center; gap: 4px; color: var(--text); }
+    .checks input { width: auto; }
+    table.ing { width: 100%; border-collapse: collapse; }
+    table.ing th { text-align: left; font-weight: 600; font-size: 0.85rem; color: var(--muted); padding: 4px; }
+    table.ing td { padding: 3px 4px; }
+    table.ing td:last-child { width: 1%; }
+    table.ing input { padding: 6px 8px; }
+    .order-list { display: flex; flex-direction: column; gap: 10px; }
+    .order {
+      border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px;
+    }
+    .order-top { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+    .order-lot { font-weight: 700; font-size: 1.05rem; }
+    .order-meta { color: var(--muted); font-size: 0.85rem; }
+    .status { font-size: 0.78rem; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; }
+    .status.open { color: var(--accent); }
+    .status.done { color: var(--income); }
+    .status.over { color: var(--warn); }
+    .progress { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+    .bar { height: 7px; background: var(--soft); border-radius: 4px; overflow: hidden; margin-top: 6px; }
+    .bar > span { display: block; height: 100%; background: var(--income); }
+    .order-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .order-detail { margin-top: 10px; font-size: 0.9rem; border-top: 1px dashed var(--border); padding-top: 10px; }
+    .order-detail dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0; }
+    .order-detail dt { color: var(--muted); }
+    .order-detail dd { margin: 0; white-space: pre-line; }
+    .order-detail table { border-collapse: collapse; margin-top: 8px; font-variant-numeric: tabular-nums; }
+    .order-detail th, .order-detail td { border: 1px solid var(--border); padding: 4px 10px; text-align: left; }
+    details.done-orders summary { cursor: pointer; color: var(--muted); margin-top: 12px; }
+
+    /* 交貨對應工單 */
+    .pick { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-top: 12px; }
+    .pick-title { font-size: 0.88rem; color: var(--muted); margin-bottom: 6px; }
+    .pick-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 5px 0; }
+    .pick-row label { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 200px; cursor: pointer; }
+    .pick-row input[type=checkbox] { width: auto; }
+    .pick-row input[type=number] { width: 110px; padding: 6px 8px; }
+    .pick-row .left { color: var(--muted); font-size: 0.85rem; }
+
+    /* 請款單 */
+    .table-wrap { overflow-x: auto; }
+    .period { font-size: 1.05rem; margin: 0 0 10px; }
+    table.invoice { border-collapse: collapse; width: 100%; min-width: 760px; font-variant-numeric: tabular-nums; }
+    table.invoice th, table.invoice td { border: 1px solid var(--line); padding: 8px 8px; white-space: nowrap; }
+    table.invoice th { font-weight: 400; font-size: 1.02rem; text-align: center; }
+    table.invoice td.c { text-align: center; }
+    table.invoice td.r { text-align: right; }
+    table.invoice td.note { white-space: normal; min-width: 180px; }
+    .lots { color: var(--lot); font-size: 0.85rem; margin-left: 4px; }
+    table.invoice tr.total td { font-size: 1.05rem; }
+    table.invoice td.act, table.invoice th.act { border: none; padding-left: 10px; }
+    table.invoice.status { min-width: 600px; }
+    h3.status-title { color: var(--text); font-size: 1.02rem; font-weight: 400; margin: 22px 0 10px; }
+
+    /* 一般表格 */
+    table.plain { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    table.plain th, table.plain td { text-align: right; padding: 8px 6px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    table.plain th:first-child, table.plain td:first-child { text-align: left; }
+    table.plain th { color: var(--muted); font-weight: 600; font-size: 0.85rem; }
+    table.plain tr.clickable { cursor: pointer; }
+    table.plain tr.clickable:hover td { background: var(--soft); }
+    table.plain tr.current td { font-weight: 700; }
+    table.plain tr.sum td { border-top: 2px solid var(--border); font-weight: 700; }
+
+    .breakdown { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px 16px; margin-bottom: 14px; font-size: 0.9rem; }
+    .breakdown div { display: flex; justify-content: space-between; border-bottom: 1px dashed var(--border); padding: 3px 0; }
+    ul.records { list-style: none; margin: 0; padding: 0; }
+    ul.records li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    ul.records li:last-child { border-bottom: none; }
+    .info { flex: 1; min-width: 0; }
+    .tag { font-size: 0.78rem; padding: 1px 8px; border-radius: 999px; color: #fff; background: var(--expense); margin-right: 8px; }
+    .date { color: var(--muted); font-size: 0.85rem; }
+    .rnote { color: var(--muted); font-size: 0.88rem; overflow-wrap: anywhere; }
+    .money { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .edit {
+      font: inherit; font-size: 0.8rem; background: none; color: var(--accent);
+      border: 1px solid var(--accent); border-radius: 6px; padding: 2px 8px; cursor: pointer; white-space: nowrap;
+    }
+    td.act .edit { margin-right: 6px; }
+    dialog {
+      border: 1px solid var(--border); border-radius: 14px; padding: 20px;
+      background: var(--card); color: var(--text); width: min(480px, calc(100vw - 32px));
+    }
+    dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
+    dialog h2 { margin-bottom: 14px; }
+
+    body.locked .secret { display: none !important; }
+    /* 修改、刪除只有 BOSS 能做（LINE 版改在雲端試算表修改） */
+    .boss-act, td.act .edit, td.act .del { display: none !important; }   /* 雲端版：修改、刪除一律到試算表做 */
+    #busy { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; z-index: 50; }
+    #busy > div { background: var(--card); color: var(--text); border-radius: 12px; padding: 16px 22px; display: flex; gap: 10px; align-items: center; }
+    .spin { width: 18px; height: 18px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: sp 0.8s linear infinite; }
+    @keyframes sp { to { transform: rotate(360deg); } }
+    /* 鎖住時是員工畫面：只看得到工作登記 */
+    body.role-staff main > *:not(#staffCard):not(.foot) { display: none !important; }
+    body:not(.role-staff) #staffCard { display: none !important; }
+    #staffCard { max-width: 520px; margin: 0 auto 16px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chips button {
+      font: inherit; flex: 1; min-width: 80px; padding: 12px 8px; cursor: pointer;
+      border: 1px solid var(--border); border-radius: 10px; background: var(--card); color: var(--text);
+    }
+    .chips button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 700; }
+    details.daily summary { cursor: pointer; color: var(--muted); margin: 12px 0 8px; }
+    .admin-badge { color: var(--expense); font-weight: 700; font-size: 0.85rem; }
+    .foot { text-align: right; margin-top: 28px; }
+    .foot-btn {
+      font: inherit; font-size: 0.72rem; background: none; border: none;
+      color: var(--muted); opacity: 0.35; cursor: pointer; padding: 4px 6px;
+    }
+    .foot-btn:hover { opacity: 0.8; }
+
+    .backup { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; color: var(--muted); font-size: 0.85rem; }
+    [hidden] { display: none !important; }
+
+    /* 生產進度 */
+    .prod { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 6px; margin-top: 8px; font-variant-numeric: tabular-nums; }
+    .prod div { background: var(--soft); border-radius: 8px; padding: 5px 9px; font-size: 0.85rem; }
+    .prod b { display: block; font-size: 1.05rem; }
+    .prod .w { color: var(--warn); font-size: 0.78rem; }
+    .log-line { display: grid; grid-template-columns: 2fr 1.3fr 0.9fr 1.4fr auto; gap: 6px; align-items: center; padding: 4px 0; }
+    .log-line .unit { color: var(--muted); font-size: 0.85rem; }
+    @media (max-width: 640px) { .log-line { grid-template-columns: 1fr 1fr; } }
+    table.invoice.sheet { min-width: 640px; }
+    table.invoice tr.rest td { color: var(--muted); }
+    .print-only { display: none; }
+
+    /* 列印：只印請款單（或工作日誌／薪資表） */
+    @media print {
+      body { background: #fff; color: #000; }
+      main { max-width: none; padding: 0; }
+      body:not(.print-pay) main > *:not(#invoiceCard) { display: none !important; }
+      body.print-pay main > *:not(#logCard) { display: none !important; }
+      body.print-pay .print-only { display: block; }
+      body.print-pay details.daily summary { display: none; }
+      #logCard { border: none; padding: 0; margin: 0; }
+      #logCard .table-wrap { overflow: visible; }
+      #logCard table.invoice { width: 100%; min-width: 0; font-size: 9.5pt; }
+      #logCard table.invoice th, #logCard table.invoice td { padding: 2px 5px; }
+      #logCard .inv-head-title { font-size: 16pt; letter-spacing: 0.1em; margin: 0 0 8px; }
+      #logCard h3.status-title { font-size: 11pt; margin: 12px 0 6px; color: #000; }
+      #logCard tr { page-break-inside: avoid; }
+      #invoiceCard { border: none; padding: 0; margin: 0; }
+      .no-print, .act { display: none !important; }
+      table.invoice { min-width: 0; }
+      table.invoice th, table.invoice td { border-color: #000; color: #000; }
+      .lots { color: #d11a1a; }
+    }
+    .inv-settings { display: flex; flex-wrap: wrap; gap: 10px 16px; margin-bottom: 14px; font-size: 0.85rem; color: var(--muted); }
+    .inv-settings label { display: flex; align-items: center; gap: 6px; }
+    .inv-settings input { width: 150px; padding: 6px 8px; }
+    .inv-head-title { text-align: center; font-size: 1.9rem; letter-spacing: 0.4em; margin: 6px 0 16px; }
+    .period-k { display: inline-block; min-width: 6em; }
+
+    /* 列印：A4 直式，所有欄位都要擠進紙張寬度 */
+    @page { size: A4 portrait; margin: 12mm; }
+    @media print {
+      html, body { width: auto; }
+      #invoiceCard .table-wrap { overflow: visible; }
+      #invoiceCard table.invoice,
+      #invoiceCard table.invoice.status { width: 100%; min-width: 0; table-layout: auto; font-size: 10pt; }
+      #invoiceCard table.invoice th { font-size: 10pt; }
+      #invoiceCard table.invoice th,
+      #invoiceCard table.invoice td { padding: 4px 5px; }
+      #invoiceCard table.invoice td.note { white-space: normal; min-width: 0; }
+      #invoiceCard .lots { font-size: 9pt; margin-left: 2px; white-space: nowrap; }
+      #invoiceCard .period { font-size: 11pt; margin-bottom: 6px; }
+      #invoiceCard h3.status-title { font-size: 11pt; margin: 14px 0 6px; color: #000; }
+      #invoiceCard .inv-head-title { font-size: 20pt; margin: 0 0 10px; }
+      #invoiceCard .period { margin-bottom: 4px; }
+      #invoiceCard .table-wrap { margin-top: 10px; }
+      #invoiceCard table.invoice tr.total td { font-size: 11pt; }
+      #invoiceCard tr { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body class="locked role-staff">
+<main>
+  <!-- 員工畫面：只能登記今天的工作 -->
+  <div class="card" id="staffCard">
+    <h2 style="margin-bottom:12px">工作登記</h2>
+    <form id="staffForm" autocomplete="off">
+      <div class="grid" style="grid-template-columns:1fr 1fr">
+        <label>名字 <select id="sWorker"></select></label>
+        <label>日期 <input type="date" id="sDate" required></label>
+      </div>
+      <div class="chips" id="sStage" style="margin-top:12px">
+        <button type="button" data-v="raw" class="on">半成品</button>
+        <button type="button" data-v="p1">一拋</button>
+        <button type="button" data-v="p2">二拋</button>
+        <button type="button" data-v="mix">混料</button>
+        <button type="button" data-v="other">其它</button>
+      </div>
+      <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:12px">
+        <label><span>數量（<span id="sUnit">桶</span>）</span> <input type="number" id="sQty" min="0" step="any" inputmode="decimal"></label>
+        <label>備註 <input type="text" id="sNote" placeholder="可不填"></label>
+      </div>
+      <button type="submit" class="btn wide">登記</button>
+    </form>
+    <h3 id="sListTitle">今天已登記</h3>
+    <ul class="records" id="sList"></ul>
+    <div class="sub">登記錯了，請告訴 BOSS 修改。</div>
+    <h3>工單進度（全部累計）</h3>
+    <div class="table-wrap">
+      <table class="plain" id="sProg">
+        <thead><tr><th>產品</th><th>要交</th><th>半成品</th><th>一拋</th><th>二拋</th><th>已交</th><th>未交</th></tr></thead>
+        <tbody id="sProgBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <header class="top">
+    <h1>膠囊代工收支</h1>
+    <div class="settings">
+      <label>查看月份 <input type="month" id="viewMonth"></label>
+      <span class="admin-badge" id="roleBadge"></span>
+      <label class="secret" hidden>每顆單價 $ <input type="number" id="price" step="0.001" min="0"></label>    </div>
+  </header>
+
+  <!-- BOSS：試算表資料檢查 -->
+  <div class="card secret" id="problemsCard" hidden style="border-color:var(--expense)">
+    <div class="card-head"><h2 style="color:var(--expense)">⚠ 試算表有對不起來的地方</h2></div>
+    <ul id="problemsList" style="margin:0;padding-left:20px"></ul>
+  </div>
+
+  <!-- 這個月的收入、支出、利潤 -->
+  <div class="stats">
+    <div class="card">
+      <div class="label" id="lblShip">本月出貨</div>
+      <div class="big" id="sumShip">0 箱</div>
+      <div class="sub" id="sumShipPcs"></div>
+    </div>
+    <div class="card secret">
+      <div class="label" id="lblIncome">本月收入</div>
+      <div class="big income" id="sumIncome">$0</div>
+    </div>
+    <div class="card">
+      <div class="label" id="lblExpense">本月支出</div>
+      <div class="big expense" id="sumExpense">$0</div>
+    </div>
+    <div class="card secret">
+      <div class="label" id="lblProfit">本月利潤</div>
+      <div class="big" id="sumProfit">$0</div>
+    </div>
+    <div class="card">
+      <div class="label">今天花了</div>
+      <div class="big expense" id="todaySpent">$0</div>
+    </div>
+  </div>
+
+  <!-- 工單 -->
+  <div class="card" id="ordersCard">
+    <div class="card-head">
+      <h2 id="ordersTitle">工單（進行中）</h2>
+      <button type="button" class="btn ghost" id="newOrderBtn">＋ 新增工單</button>
+    </div>
+
+    <form id="orderForm" hidden autocomplete="off">
+      <div class="grid">
+        <label>代工廠 <input type="text" id="oClient" list="clientList" placeholder="例如 泰暘"></label>
+        <datalist id="clientList"></datalist>
+        <label>開單日期 <input type="date" id="oOpen"></label>
+        <label>預定完成日期 <input type="date" id="oDue"></label>
+        <label>產品名 <input type="text" id="oProduct" list="productList" placeholder="例如 海藻鈣膠囊"></label>
+        <datalist id="productList"></datalist>
+        <label>批號 <input type="text" id="oLot" placeholder="例如 20261143"></label>
+        <label class="full">劑型
+          <span class="checks" id="oForm">
+            <label><input type="radio" name="oForm" value="硬膠" checked>硬膠</label>
+            <label><input type="radio" name="oForm" value="軟膠">軟膠</label>
+            <label><input type="radio" name="oForm" value="顆粒">顆粒</label>
+            <label><input type="radio" name="oForm" value="錠劑">錠劑</label>
+            <label><input type="radio" name="oForm" value="粉包">粉包</label>
+          </span>
+        </label>
+        <label>顏色／編號 <input type="text" id="oColor" placeholder="例如 0號素食全白膠囊"></label>
+        <label>粉包／膠囊大小 <input type="text" id="oSize" placeholder="例如 600MG"></label>
+        <label>數量（公斤） <input type="number" id="oKg" min="0" step="any" placeholder="例如 938"></label>
+        <label>每粒重量（mg，取均值）
+          <span style="display:flex;gap:6px;align-items:center">
+            <input type="number" id="oWMin" min="0" step="any" placeholder="600">
+            <span>～</span>
+            <input type="number" id="oWMax" min="0" step="any" placeholder="650">
+          </span>
+        </label>
+        <label>工單數量（粒，參考） <input type="number" id="oPcs" min="0" step="1" placeholder="例如 1500000"></label>
+        <label><b style="color:var(--text)">預計交貨數量（箱）＊</b>
+          <input type="number" id="oTarget" min="0" step="any" placeholder="必填，例如 59">
+        </label>
+        <label>之前已交（箱，沒記在這裡的）
+          <input type="number" id="oPrior" min="0" step="any" placeholder="例如 7，沒有就空白">
+        </label>
+        <label class="full">開始填工作日誌之前，已經做好的（桶，新工單不用填）
+          <span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+            半成品 <input type="number" id="oBaseRaw" min="0" step="any" style="width:90px">
+            一拋 <input type="number" id="oBaseP1" min="0" step="any" style="width:90px">
+            二拋 <input type="number" id="oBaseP2" min="0" step="any" style="width:90px">
+          </span>
+        </label>
+        <label class="full">代工內容 <textarea id="oContent" placeholder="例如 混料充填 600mg…"></textarea></label>
+      </div>
+      <h3>成份</h3>
+      <table class="ing">
+        <thead><tr><th>原料</th><th>劑量</th><th>總劑量</th><th></th></tr></thead>
+        <tbody id="ingBody"></tbody>
+      </table>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px">
+        <button type="button" class="btn ghost small" id="addIng">＋ 加一列原料</button>
+        <span class="sub" id="ingSum"></span>
+      </div>
+      <div class="hint" id="orderHint"></div>
+      <div class="btn-row">
+        <button type="button" class="btn ghost" id="cancelOrder">取消</button>
+        <button type="submit" class="btn" id="saveOrder">儲存工單</button>
+      </div>
+    </form>
+
+    <div class="order-list" id="openOrders"></div>
+    <details class="done-orders" id="doneWrap">
+      <summary id="doneSummary">已完成的工單</summary>
+      <div class="order-list" id="doneOrders" style="margin-top:10px"></div>
+    </details>
+  </div>
+
+  <!-- 新增紀錄 -->
+  <div class="card">
+    <div class="card-head"><h2>新增紀錄</h2></div>
+    <div class="type-switch">
+      <button type="button" id="btnIncome" class="inc-btn on">出貨明細</button>
+      <button type="button" id="btnExpense" class="exp-btn">支出</button>
+    </div>
+    <form id="form" autocomplete="off">
+      <div class="grid">
+        <label><span id="dateLabel">交貨日期</span>
+          <input type="date" id="date" required>
+        </label>
+
+        <label class="inc">品名
+          <input type="text" id="item" list="itemList" placeholder="例如 海藻鈣">
+          <datalist id="itemList"></datalist>
+        </label>
+        <label class="inc">數量（箱）
+          <input type="number" id="boxes" min="0" step="any" placeholder="例如 60">
+        </label>
+        <label class="inc wide2">批號
+          <input type="text" id="lots" placeholder="勾選工單會自動帶入">
+        </label>
+
+        <label class="exp" hidden>類別
+          <select id="category">
+            <option>薪資</option><option>紙箱</option><option>塑膠袋</option><option>束帶</option>
+            <option>機器維修</option><option>保養</option><option>房租</option><option>水電</option>
+            <option>網路費</option><option>其它</option>
+          </select>
+        </label>
+        <label class="exp" hidden>金額
+          <input type="number" id="amount" min="0" step="any" placeholder="例如 500">
+        </label>
+
+        <label class="wide2">備註
+          <input type="text" id="note" list="noteList" placeholder="例如 含混料（可不填）">
+          <datalist id="noteList"></datalist>
+        </label>
+      </div>
+
+      <div class="pick inc" id="pickBox">
+        <div class="pick-title">這次交的是哪張工單？（可勾多張，並填各交幾箱）</div>
+        <div id="pickList"></div>
+      </div>
+
+      <div class="hint inc" id="hint">填入箱數（或勾選工單並填各交幾箱）後，這裡會顯示顆數。</div>
+      <button type="submit" class="btn wide" id="submitBtn">新增出貨</button>
+    </form>
+  </div>
+
+  <!-- 工作日誌 -->
+  <div class="card" id="logCard">
+    <div class="card-head no-print">
+      <h2 id="logTitle">工作日誌</h2>
+      <span style="display:flex;gap:6px;flex-wrap:wrap">
+        <button type="button" class="btn ghost" id="workersBtn" hidden>員工名單</button>
+        <button type="button" class="btn ghost" id="printPayBtn">列印</button>
+      </span>
+    </div>
+    <div class="inv-settings no-print" hidden>
+      <span>計件單價：</span>
+      <label>半成品 $<input type="number" id="rate_raw" min="0" step="any" style="width:80px">／桶</label>
+      <label>一拋 $<input type="number" id="rate_p1" min="0" step="any" style="width:80px">／桶</label>
+      <label>二拋（含打包）$<input type="number" id="rate_p2" min="0" step="any" style="width:80px">／桶</label>
+      <label>混料 $<input type="number" id="rate_mix" min="0" step="any" style="width:80px">／天</label>
+    </div>
+
+    <form id="logForm" class="no-print" autocomplete="off">
+      <div class="grid">
+        <label>日期 <input type="date" id="lDate" required></label>
+        <label>誰做的 <select id="lWorker"></select></label>
+      </div>
+      <div id="logLines" style="margin-top:10px"></div>
+      <button type="button" class="btn ghost small" id="addLogLine" style="margin-top:6px">＋ 再加一項</button>
+      <div class="hint" id="logHint">不管誰做（包括老闆自己），都要填，工單進度才對得起來。同一桶要先做半成品，才能一拋；一拋完才能二拋。</div>
+      <div class="btn-row">
+        <button type="button" class="btn ghost" id="logCancel" hidden>取消修改</button>
+        <button type="submit" class="btn" id="logSubmit">新增日誌</button>
+      </div>
+    </form>
+
+    <div class="inv-head-title print-only" id="payPrintTitle"></div>
+    <div class="inv-settings no-print" style="margin-top:16px">
+      <label>只看 <select id="logFilter" style="width:auto"></select></label>
+    </div>
+    <details class="daily" id="dailyWrap">
+    <summary id="dailySummary">每日明細（點開）</summary>
+    <div class="table-wrap">
+      <table class="invoice sheet">
+        <thead><tr><th>日期</th><th>員工</th><th>項目</th><th>批號</th><th>數量</th><th>單位</th>
+          <th>單價</th><th>小計</th><th>備註</th><th class="act"></th></tr></thead>
+        <tbody id="logBody"></tbody>
+      </table>
+    </div>
+    </details>
+
+    <h3 class="status-title">項目小計</h3>
+    <div class="table-wrap">
+      <table class="invoice sheet">
+        <thead><tr><th>序號</th><th>項目</th><th>數量</th><th>單價</th><th>金額</th><th>誰做的</th></tr></thead>
+        <tbody id="itemSumBody"></tbody>
+      </table>
+    </div>
+
+    <div id="payWrap">
+      <h3 class="status-title">薪資（自動記入本月支出 → 薪資）</h3>
+      <div class="table-wrap">
+        <table class="invoice sheet">
+          <thead><tr><th>員工</th><th>計件</th><th>加減項</th><th>實領</th></tr></thead>
+          <tbody id="payBody"></tbody>
+        </table>
+      </div>
+      <form id="adjForm" class="no-print" autocomplete="off" style="margin-top:12px">
+        <div class="grid">
+          <label>員工 <select id="adjWorker"></select></label>
+          <label>說明 <input type="text" id="adjLabel" placeholder="例如 獎金、底薪、預支"></label>
+          <label>金額（扣款填負數） <input type="number" id="adjAmount" step="any" placeholder="例如 1000 或 -500"></label>
+        </div>
+        <button type="submit" class="btn ghost" style="margin-top:8px">＋ 加入加減項</button>
+      </form>
+      <ul class="records no-print" id="adjList"></ul>
+    </div>
+  </div>
+
+  <!-- 請款單 -->
+  <div class="card secret" id="invoiceCard">
+    <div class="card-head no-print">
+      <h2 id="invTitle">請款單</h2>
+      <button type="button" class="btn ghost" id="printBtn">列印／存成 PDF</button>
+    </div>
+    <div class="inv-settings no-print" hidden>
+      <label>公司名稱 <input type="text" id="invCompany" placeholder="例如 泰暘"></label>
+      <label>客戶名稱 <input type="text" id="invClient" placeholder="例如 漢軒"></label>
+    </div>
+    <div class="inv-head-title" id="invPrintTitle">請款明細</div>
+    <p class="period"><span class="period-k">客戶名稱：</span><span id="invClientText"></span></p>
+    <p class="period"><span class="period-k" id="periodLabel">請款週期：</span><span id="period"></span></p>
+    <div class="table-wrap">
+      <table class="invoice">
+        <thead>
+          <tr>
+            <th>序號</th><th>項目</th><th>數量</th><th>單位</th><th>每箱數量</th>
+            <th>單批數量</th><th class="secret">單價</th><th class="secret">小計</th><th>備註</th><th class="act"></th>
+          </tr>
+        </thead>
+        <tbody id="invoiceBody"></tbody>
+      </table>
+    </div>
+    <h3 class="status-title" id="statusTitle">工單交貨狀況</h3>
+    <div class="table-wrap">
+      <table class="invoice status">
+        <thead>
+          <tr><th>批號</th><th>產品</th><th>預計交貨</th><th>本月交貨</th><th>累計已交</th><th>未交</th></tr>
+        </thead>
+        <tbody id="statusBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 支出 -->
+  <div class="card">
+    <div class="card-head"><h2 id="expTitle">支出明細</h2></div>
+    <div class="breakdown" id="breakdown"></div>
+    <ul class="records" id="expList"></ul>
+  </div>
+
+  <!-- 年度總覽 -->
+  <div class="card secret">
+    <div class="card-head">
+      <h2 id="yearTitle">年度總覽</h2>
+      <span class="sub">點一下某個月份就能切換過去</span>
+    </div>
+    <div class="table-wrap">
+      <table class="plain">
+        <thead><tr><th>月份</th><th>收入</th><th>支出</th><th>利潤</th></tr></thead>
+        <tbody id="yearBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="backup secret">
+    資料存在雲端 Google 試算表；要修改或刪除，請直接改試算表。
+    <button type="button" class="btn ghost" id="importBtn">匯入舊資料（只用一次）</button>
+    <input type="file" id="importFile" accept=".json,application/json" hidden>
+  </div>
+  <footer class="foot"></footer>
+</main>
+<div id="busy" hidden><div><span class="spin"></span><span id="busyMsg">載入中…</span></div></div>
+
+<!-- 密碼 -->
+<dialog id="pinDlg">
+  <form id="pinForm" autocomplete="off">
+    <h2>Password</h2>
+    <div class="grid">
+      <label class="full"><input type="password" id="pin1" autocomplete="off" inputmode="numeric"></label>
+    </div>
+    <div class="hint" id="pinMsg" hidden></div>
+    <div class="btn-row">
+      <button type="button" class="btn ghost" id="pinCancel">取消</button>
+      <button type="submit" class="btn">確定</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- 員工名單 -->
+<dialog id="workersDlg">
+  <form id="workersForm" autocomplete="off">
+    <h2>員工名單</h2>
+    <div class="sub">「計薪」不勾的人（例如老闆自己）：做的數量會算進工單進度，但不算薪水。</div>
+    <ul class="records" id="workerList"></ul>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <input type="text" id="newWorker" placeholder="輸入名字，例如 建志">
+      <button type="button" class="btn ghost" id="addWorker" style="white-space:nowrap">＋ 新增</button>
+    </div>
+    <div class="btn-row">
+      <button type="button" class="btn" id="workersDone">完成</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- 結案 -->
+<dialog id="closeDlg">
+  <form id="closeForm" autocomplete="off">
+    <h2 id="closeTitle">結案</h2>
+    <div class="grid">
+      <label class="full">結案日期 <input type="date" id="closeDate" required></label>
+    </div>
+    <div class="hint">結案日期是哪個月，就從那個月的工單交貨狀況開始算結束。結案後不會再出現在出貨的選項裡。</div>
+    <div class="btn-row">
+      <button type="button" class="btn ghost" id="closeCancel">取消</button>
+      <button type="submit" class="btn">確定結案</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- 修改紀錄 -->
+<dialog id="editDlg">
+  <form id="editForm" autocomplete="off">
+    <h2 id="eTitle">修改紀錄</h2>
+    <div class="grid">
+      <label class="full"><span id="eDateLabel">日期</span> <input type="date" id="eDate" required></label>
+      <label class="e-inc full">品名 <input type="text" id="eItem"></label>
+      <label class="e-inc">數量（箱） <input type="number" id="eBoxes" min="0" step="any"></label>
+      <label class="e-inc">批號 <input type="text" id="eLots"></label>
+      <label class="e-exp">類別 <select id="eCat"></select></label>
+      <label class="e-exp">金額 <input type="number" id="eAmount" min="0" step="any"></label>
+      <label class="full">備註 <input type="text" id="eNote"></label>
+    </div>
+    <div class="hint" id="eHint"></div>
+    <div class="btn-row">
+      <button type="button" class="btn ghost" id="eCancel">取消</button>
+      <button type="submit" class="btn">儲存修改</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  const KEY = 'capsule-ledger-v1';
+  const PER_BOX = 25200;
+
+  // ---------- 資料 ----------
+  function normalize(d) {
+    if (!d || !Array.isArray(d.records)) return null;
+    if (typeof d.price !== 'number') d.price = 0.09;
+    if (!Array.isArray(d.orders)) d.orders = [];
+    // 一次性修正：工單 20261143 在 10 月已交 7 箱（系統外請款），補進「之前已交」
+    if (!d.fix20261143) {
+      const o = d.orders.find(x => x.lot === '20261143');
+      if (o && !o.prior) {
+        let real = 0;
+        d.records.forEach(r => (r.alloc || []).forEach(a => { if (a.orderId === o.id) real += a.boxes; }));
+        if (Math.abs(o.target - real - 7) < 0.0001) o.prior = 7;   // 只在剛好差 7 箱時才補
+      }
+      d.fix20261143 = true;
+    }
+    if (d.company == null) d.company = '泰暘';
+    if (d.client == null) d.client = '漢軒';
+    d.orders.forEach(o => {   // 舊工單沒有預計交貨箱數：先用粒數換算
+      if (!(o.target > 0)) o.target = Math.floor((o.pcs || 0) / PER_BOX);
+    });
+    d.records.forEach(r => {
+      if (r.type === 'income' && r.boxes == null) {   // 最早版本的資料
+        r.boxes = (r.qty || 0) / PER_BOX;
+        r.item = r.item || '代工';
+        r.lots = r.lots || r.batch || '';
+        delete r.qty; delete r.batch;
+      }
+      if (r.type === 'income' && !Array.isArray(r.alloc)) r.alloc = [];
+    });
+    if (!Array.isArray(d.workers)) d.workers = [];
+    if (!d.rates) d.rates = { raw: 441, p1: 100, p2: 150, mix: 1600 };
+    if (!Array.isArray(d.logs)) d.logs = [];
+    if (!Array.isArray(d.payAdj)) d.payAdj = [];
+    d.orders.forEach(o => { if (!o.base) o.base = { raw: 0, p1: 0, p2: 0 }; });
+    delete d.batches;
+    return d;
+  }
+  const blank = () => normalize({ price: 0.09, orders: [], records: [] });
+  // 雲端版：資料都存在 Google 試算表，這裡不存任何東西
+  function save() {}
+  let data = blank();
+
+  // ---------- 雲端（LINE 登入 + Google 試算表） ----------
+  // ===== 只要改這兩行 =====
+  const LIFF_ID = '請填入 LIFF ID';
+  const API_URL = 'https://script.google.com/macros/s/AKfycbx1aEs7e4fJ241D3gLG5KVBz9usRIQtcXpRAFQTixW76FMtPY9ypBS-RmYp3NZN98rH/exec';
+  // ========================
+  let cloudInfo = { myLogs: [], progress: [] };
+  let busy = false;
+  function showBusy(on, msg) {
+    document.getElementById('busy').hidden = !on;
+    if (msg) document.getElementById('busyMsg').textContent = msg;
+  }
+  async function callApi(action, payload) {
+    const res = await fetch(API_URL, {
+      method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ idToken: liff.getIDToken(), action, payload })
+    });
+    return res.json();
+  }
+  function applyCloud(res) {
+    if (res.error === 'auth') {   // LINE 登入過期：重新登入
+      if (liff.isLoggedIn()) liff.logout();
+      liff.login({ redirectUri: location.href });
+      return false;
+    }
+    if (res.error) { alert(res.error); return false; }
+    if (res.status === 'pending') {
+      document.body.className = '';
+      document.querySelector('main').innerHTML = '<div class="card" style="max-width:520px;margin:40px auto;text-align:center">' +
+        '<h2>還沒開通</h2><p>已經收到你的 LINE（' + (res.lineName || '').replace(/</g, '&lt;') + '）。</p>' +
+        '<p>請 BOSS 到試算表「權限」分頁填上你的姓名和身分，再重新打開。</p></div>';
+      return false;
+    }
+    cloudInfo = res;
+    if (res.role === 'staff') data = blank();
+    else {
+      data = normalize(res.data);
+      if (res.role !== 'boss') data.price = null;   // 主管拿不到請款單價
+    }
+    setRole(res.role);
+    return true;
+  }
+  // 新增資料：送到雲端，回來的是最新的全部資料
+  async function cloud(action, payload) {
+    if (busy) return false;
+    busy = true; showBusy(true, '儲存中…');
+    try { const r = await callApi(action, payload); return applyCloud(r) && !!r.ok; }
+    catch (e) { alert('連不上雲端，請確認網路後再試一次。'); return false; }
+    finally { busy = false; showBusy(false); }
+  }
+  async function boot() {
+    showBusy(true, '登入中…');
+    try {
+      await liff.init({ liffId: LIFF_ID });
+      if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
+      applyCloud(await callApi('load'));
+    } catch (e) { alert('啟動失敗：' + (e.message || e)); }
+    finally { showBusy(false); }
+  }
+
+  // ---------- 小工具 ----------
+  const $ = id => document.getElementById(id);
+  const pad = n => String(n).padStart(2, '0');
+  function todayStr() {
+    const d = new Date();
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+  function yesterdayStr() {
+    const d = new Date(); d.setDate(d.getDate() - 1);
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+  const round2 = n => Math.round(n * 100) / 100;
+  const num = n => Number(round2(n)).toLocaleString('zh-TW', { maximumFractionDigits: 2 });
+  const plain = n => String(round2(n));
+  function money(n) { return (n < 0 ? '-$' : '$') + num(Math.abs(n)); }
+  function monthLabel(ym) { const [y, m] = ym.split('-'); return y + ' 年 ' + Number(m) + ' 月'; }
+  function roc(d) {  // 2026-10-20 → 115/10/20
+    if (!d) return '';
+    const [y, m, dd] = d.split('-').map(Number);
+    return (y - 1911) + '/' + m + '/' + dd;
+  }
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  const td = (text, cls) => el('td', cls, text);
+  const uid = () => Date.now() + Math.floor(Math.random() * 1000);
+
+  // ---------- 工單計算 ----------
+  // 某張工單交了幾箱；可指定日期範圍（含頭尾），不指定就是全部
+  // 累計（沒指定 from）時，會加上工單上「之前已交」的箱數（沒記在這裡、也不算收入）
+  function deliveredBoxes(orderId, from, to) {
+    let s = 0;
+    if (!from) {
+      const o = data.orders.find(x => x.id === orderId);
+      if (o && o.prior) s += o.prior;
+    }
+    data.records.forEach(r => {
+      if (r.type !== 'income') return;
+      if (from && r.date < from) return;
+      if (to && r.date > to) return;
+      r.alloc.forEach(a => { if (a.orderId === orderId) s += a.boxes; });
+    });
+    return s;
+  }
+  // 工單哪一天完成：手動結案用結案日期；自動完成用「累計交滿」那筆出貨的日期；還沒完成回傳 null
+  function completionDate(o) {
+    if (o.closed) return o.closedDate || o.openDate || '0000-01-01';
+    if (!(o.target > 0)) return null;
+    let s = o.prior || 0;
+    if (s >= o.target - 0.0001) return o.openDate || '0000-01-01';
+    const recs = data.records
+      .filter(r => r.type === 'income' && r.alloc.some(a => a.orderId === o.id))
+      .sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
+    for (const r of recs) {
+      r.alloc.forEach(a => { if (a.orderId === o.id) s += a.boxes; });
+      if (s >= o.target - 0.0001) return r.date;
+    }
+    return null;
+  }
+  // cutoff：算到哪一天為止（不給就是到現在，全部算）
+  function orderStatus(o, cutoff) {
+    const target = o.target;
+    const done = deliveredBoxes(o.id, null, cutoff);
+    const left = target - done;
+    const cd = completionDate(o);
+    const finished = !!cd && (!cutoff || cd <= cutoff);
+    return { target, done, left, finished, cd };
+  }
+
+  // ---------- 生產進度（工作日誌） ----------
+  // 流程：半成品 → 一拋 → 二拋（含打包）= 可交貨的成品 → 交貨。1 桶 = 1 箱
+  const STAGES = {
+    raw: { name: '半成品', unit: '桶', needOrder: true },
+    p1: { name: '一拋', unit: '桶', needOrder: true },
+    p2: { name: '二拋（含打包）', unit: '桶', needOrder: true },
+    mix: { name: '混料', unit: '天', needOrder: false },   // 員工不知道是哪張工單，由 Admin 事後指定
+    other: { name: '其它（不計薪）', unit: '', needOrder: false }
+  };
+  const CHAIN = ['raw', 'p1', 'p2'];
+  const isPaid = name => { const w = data.workers.find(x => x.name === name); return !w || w.paid !== false; };
+  // 某張工單各站累計（含期初）；logs 可以換成假設的日誌清單來檢查
+  function prodSums(o, cutoff, logs = data.logs) {
+    const b = o.base || {};
+    const s = { raw: b.raw || 0, p1: b.p1 || 0, p2: b.p2 || 0 };
+    logs.forEach(l => {
+      if (l.orderId !== o.id || !(l.stage in s)) return;
+      if (cutoff && l.date > cutoff) return;
+      s[l.stage] += l.qty;
+    });
+    return s;
+  }
+  const tracked = o => { const b = o.base || {}; return b.raw > 0 || b.p1 > 0 || b.p2 > 0 || data.logs.some(l => l.orderId === o.id && CHAIN.includes(l.stage)); };
+  // 混料：單天最多 1500 公斤，所以工單要混 ceil(總重 ÷ 1500) 天；沒填總重就算 1 天
+  const MIX_KG_PER_DAY = 1500;
+  const mixNeed = o => Number(o.kg) > 0 ? Math.ceil(Number(o.kg) / MIX_KG_PER_DAY) : 1;
+  const mixDone = (o, logs = data.logs) => logs.reduce((s, l) => s + (l.orderId === o.id && l.stage === 'mix' ? l.qty : 0), 0);
+  // 某張工單的人工成本（不計薪的人不算）
+  function laborCost(o, cutoff) {
+    const by = {}; let total = 0;
+    data.logs.forEach(l => {
+      if (l.orderId !== o.id || l.stage === 'other' || (cutoff && l.date > cutoff)) return;
+      const b = by[l.stage] || (by[l.stage] = { qty: 0, amt: 0 });
+      b.qty += l.qty;
+      if (isPaid(l.worker)) { const a = l.qty * (l.rate || 0); b.amt += a; total += a; }
+    });
+    return { by, total: round2(total) };
+  }
+  function prodStatus(o, cutoff) {
+    const s = prodSums(o, cutoff);
+    const delivered = deliveredBoxes(o.id, null, cutoff);
+    return { ...s, delivered, waitP1: s.raw - s.p1, waitP2: s.p1 - s.p2, stock: s.p2 - delivered, rawLeft: o.target - s.raw };
+  }
+  // 檢查：一拋不能超過半成品、二拋不能超過一拋。回傳錯誤訊息（沒問題回傳 ''）
+  function chainError(newLogs, othersLogs) {
+    const ids = [...new Set(newLogs.filter(l => CHAIN.includes(l.stage)).map(l => l.orderId))];
+    for (const id of ids) {
+      const o = data.orders.find(x => x.id === id); if (!o) continue;
+      const after = prodSums(o, null, othersLogs.concat(newLogs));
+      const before = prodSums(o, null, othersLogs);
+      for (let i = 1; i < CHAIN.length; i++) {
+        const st = CHAIN[i], prev = CHAIN[i - 1];
+        if (after[st] > after[prev] + 0.0001) {
+          const can = Math.max(0, after[prev] - before[st]);
+          return '工單 ' + o.lot + '：' + STAGES[prev].name + '累計只有 ' + num(after[prev]) + ' 桶，' +
+            STAGES[st].name + '不能超過它。\n這次 ' + STAGES[st].name + ' 最多只能填 ' + num(can) + ' 桶。';
+        }
+      }
+    }
+    return '';
+  }
+  // 某個月的薪資：每個人的計件、加減項、實領（不計薪的人不算）
+  function payrollFor(ym) {
+    const by = {};
+    const get = n => by[n] || (by[n] = { piece: 0, adj: 0 });
+    data.logs.forEach(l => {
+      if (l.date.slice(0, 7) !== ym || !isPaid(l.worker)) return;
+      get(l.worker).piece += (l.qty || 0) * (l.rate || 0);
+    });
+    data.payAdj.forEach(a => { if (a.ym === ym && isPaid(a.worker)) get(a.worker).adj += a.amount; });
+    let total = 0;
+    Object.values(by).forEach(v => { v.piece = round2(v.piece); v.total = round2(v.piece + v.adj); total += v.total; });
+    return { by, total: round2(total) };
+  }
+
+  // ---------- 工單表單 ----------
+  let editingOrderId = null;
+  function ingRow(v = {}) {
+    const tr = el('tr');
+    ['name', 'dose', 'total'].forEach((k, i) => {
+      const c = el('td'); const inp = el('input');
+      inp.dataset.k = k;
+      if (k === 'total') { inp.type = 'number'; inp.step = 'any'; }
+      inp.placeholder = ['例如 海藻鈣', '例如 0.444', '例如 666'][i];
+      inp.value = v[k] ?? '';
+      inp.addEventListener('input', updateOrderHint);
+      c.appendChild(inp); tr.appendChild(c);
+    });
+    const c = el('td'); const x = el('button', 'del', '刪');
+    x.type = 'button';
+    x.addEventListener('click', () => { tr.remove(); updateOrderHint(); });
+    c.appendChild(x); tr.appendChild(c);
+    $('ingBody').appendChild(tr);
+  }
+  $('addIng').addEventListener('click', () => ingRow());
+
+  // 預計交貨箱數：沒手動改過的話，跟著粒數自動換算
+  let targetTouched = false;
+  $('oTarget').addEventListener('input', () => { targetTouched = $('oTarget').value !== ''; updateOrderHint(); });
+  // 粒數 = 總重(公斤) × 1000 ÷ 每粒重量(公克)，每粒重量取最低、最高的平均
+  function avgMg(min, max) {
+    min = Number(min); max = Number(max);
+    if (min > 0 && max > 0) return (min + max) / 2;
+    return min > 0 ? min : max > 0 ? max : 0;
+  }
+  function calcPcs(kg, min, max) {
+    const a = avgMg(min, max);
+    return Number(kg) > 0 && a > 0 ? Math.round(Number(kg) * 1000000 / a) : 0;
+  }
+  let pcsTouched = false;
+  $('oPcs').addEventListener('input', () => { pcsTouched = $('oPcs').value !== ''; updateOrderHint(); });
+  ['oKg', 'oWMin', 'oWMax'].forEach(id => $(id).addEventListener('input', updateOrderHint));
+
+  function updateOrderHint() {
+    const kg = Number($('oKg').value);
+    const a = avgMg($('oWMin').value, $('oWMax').value);
+    const calc = calcPcs(kg, $('oWMin').value, $('oWMax').value);
+    if (!pcsTouched) $('oPcs').value = calc || '';
+    const pcs = Number($('oPcs').value);
+    if (!targetTouched) $('oTarget').value = pcs > 0 ? Math.floor(pcs / PER_BOX) : '';
+    const target = Number($('oTarget').value);
+    let t = '';
+    if (calc) t += num(kg) + ' 公斤 × 1000 ÷ ' + (a / 1000).toLocaleString('zh-TW', { maximumFractionDigits: 4 }) + ' 公克（' + num($('oWMin').value) + '～' +
+      num($('oWMax').value) + ' mg 取均值 ' + num(a) + ' mg）= ' + num(calc) + ' 粒' +
+      (pcsTouched && pcs !== calc ? '（你手動填的是 ' + num(pcs) + ' 粒）' : '') + '\n';
+    if (pcs > 0) t += num(pcs) + ' 粒 ÷ 25,200 = ' + num(pcs / PER_BOX) +
+      ' 箱 → 扣掉耗損取整數，至少 ' + Math.floor(pcs / PER_BOX) + ' 箱\n';
+    t += target > 0
+      ? '預計交貨 ' + num(target) + ' 箱' + (unlocked ? ' × 25,200 顆 × $' + data.price + ' = 約可請款 ' +
+        money(Math.round(target * PER_BOX) * data.price) : '') + '。未交數量用這個箱數計算。'
+      : '請填「預計交貨數量（箱）」，系統才能算出還有多少沒交。填了粒數會先自動換算（無條件捨去成整數箱）。';
+    $('orderHint').textContent = t;
+    let s = 0;
+    $('ingBody').querySelectorAll('input[data-k=total]').forEach(i => s += Number(i.value) || 0);
+    $('ingSum').textContent = s ? '總劑量合計 ' + num(s) : '';
+  }
+
+  function openOrderForm(o) {
+    editingOrderId = o ? o.id : null;
+    $('oClient').value = o ? o.client : (data.orders.at(-1)?.client || '');
+    $('oOpen').value = o ? o.openDate : todayStr();
+    $('oDue').value = o ? (o.dueDate || '') : '';
+    $('oProduct').value = o ? o.product : '';
+    $('oLot').value = o ? o.lot : '';
+    const form = o ? o.form : '硬膠';
+    document.querySelectorAll('input[name=oForm]').forEach(r => r.checked = r.value === form);
+    $('oColor').value = o ? (o.color || '') : '';
+    $('oSize').value = o ? (o.size || '') : '';
+    $('oKg').value = o ? (o.kg ?? '') : '';
+    $('oWMin').value = o ? (o.wMin ?? '') : 600;
+    $('oWMax').value = o ? (o.wMax ?? '') : 650;
+    $('oPcs').value = o ? (o.pcs || '') : '';
+    $('oPrior').value = o && o.prior ? o.prior : '';
+    $('oBaseRaw').value = o && o.base && o.base.raw ? o.base.raw : '';
+    $('oBaseP1').value = o && o.base && o.base.p1 ? o.base.p1 : '';
+    $('oBaseP2').value = o && o.base && o.base.p2 ? o.base.p2 : '';
+    $('oTarget').value = o ? round2(o.target) : '';
+    // 修改舊工單時：手動改過的數字保留，沒改過的跟著重新計算
+    pcsTouched = !!(o && o.pcs) && o.pcs !== calcPcs(o.kg, o.wMin, o.wMax);
+    targetTouched = !!o && o.target !== Math.floor((o.pcs || 0) / PER_BOX);
+    $('oContent').value = o ? (o.content || '') : '';
+    $('ingBody').innerHTML = '';
+    (o && o.ingredients.length ? o.ingredients : [{}, {}, {}]).forEach(ingRow);
+    $('saveOrder').textContent = o ? '儲存修改' : '儲存工單';
+    $('orderForm').hidden = false;
+    $('newOrderBtn').hidden = true;
+    updateOrderHint();
+    $('orderForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function closeOrderForm() {
+    $('orderForm').hidden = true;
+    $('newOrderBtn').hidden = false;
+    editingOrderId = null;
+  }
+  $('newOrderBtn').addEventListener('click', () => openOrderForm(null));
+  $('cancelOrder').addEventListener('click', closeOrderForm);
+
+  $('orderForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const lot = $('oLot').value.trim();
+    const product = $('oProduct').value.trim();
+    const pcs = Math.round(Number($('oPcs').value)) || 0;
+    const target = round2(Number($('oTarget').value));
+    if (!product) { alert('請填寫產品名'); return; }
+    if (!lot) { alert('請填寫批號'); return; }
+    if (!(target > 0)) { alert('請填寫預計交貨數量（箱），才能計算未交數量'); $('oTarget').focus(); return; }
+    if (data.orders.some(o => o.lot === lot && o.id !== editingOrderId) &&
+        !confirm('已經有批號 ' + lot + ' 的工單了，還是要儲存嗎？')) return;
+    const ingredients = [...$('ingBody').querySelectorAll('tr')].map(tr => {
+      const g = k => tr.querySelector('input[data-k=' + k + ']').value.trim();
+      return { name: g('name'), dose: g('dose'), total: g('total') };
+    }).filter(i => i.name || i.dose || i.total);
+    const fields = {
+      client: $('oClient').value.trim(), openDate: $('oOpen').value, dueDate: $('oDue').value,
+      product, lot, form: document.querySelector('input[name=oForm]:checked').value,
+      color: $('oColor').value.trim(), size: $('oSize').value.trim(),
+      kg: $('oKg').value === '' ? '' : Number($('oKg').value), pcs, target,
+      prior: Number($('oPrior').value) > 0 ? round2(Number($('oPrior').value)) : 0,
+      wMin: $('oWMin').value === '' ? '' : Number($('oWMin').value),
+      wMax: $('oWMax').value === '' ? '' : Number($('oWMax').value),
+      content: $('oContent').value.trim(), ingredients,
+      base: { raw: Number($('oBaseRaw').value) || 0, p1: Number($('oBaseP1').value) || 0, p2: Number($('oBaseP2').value) || 0 }
+    };
+    if (fields.base.p1 > fields.base.raw || fields.base.p2 > fields.base.p1) {
+      alert('已經做好的數量要「半成品 ≥ 一拋 ≥ 二拋」，請再檢查一次'); return;
+    }
+    // 雲端版只能新增工單，修改請到試算表
+    cloud('addOrder', fields).then(ok => { if (ok) closeOrderForm(); });
+  });
+
+  // ---------- 收入／支出表單 ----------
+  let mode = 'income';
+  function setMode(m) {
+    mode = m;
+    $('btnIncome').classList.toggle('on', m === 'income');
+    $('btnExpense').classList.toggle('on', m === 'expense');
+    document.querySelectorAll('.inc').forEach(e => e.hidden = m !== 'income');
+    document.querySelectorAll('.exp').forEach(e => e.hidden = m !== 'expense');
+    $('dateLabel').textContent = m === 'income' ? '交貨日期' : '日期';
+    $('submitBtn').textContent = m === 'income' ? '新增出貨' : '新增支出';
+    $('note').placeholder = m === 'income' ? '例如 含混料（可不填）' : '可不填';
+    if (m === 'income') renderPick();
+  }
+  $('btnIncome').addEventListener('click', () => setMode('income'));
+  $('btnExpense').addEventListener('click', () => setMode('expense'));
+
+  function pickedOrders() {
+    return [...$('pickList').querySelectorAll('.pick-row')].map(row => {
+      const cb = row.querySelector('input[type=checkbox]');
+      const n = Number(row.querySelector('input[type=number]').value);
+      return { orderId: cb.value, checked: cb.checked, boxes: n > 0 ? n : 0 };
+    }).filter(p => p.checked);
+  }
+
+  function renderPick() {
+    const list = $('pickList');
+    const prev = {};
+    list.querySelectorAll('.pick-row').forEach(row => {
+      const cb = row.querySelector('input[type=checkbox]');
+      prev[cb.value] = { checked: cb.checked, val: row.querySelector('input[type=number]').value };
+    });
+    list.innerHTML = '';
+    const open = data.orders.filter(o => !orderStatus(o).finished);
+    if (!open.length) {
+      list.appendChild(el('div', 'sub', '目前沒有進行中的工單。也可以不勾，直接填箱數和批號。'));
+      syncFromPick(); return;
+    }
+    open.forEach(o => {
+      const st = orderStatus(o);
+      const row = el('div', 'pick-row');
+      const lab = el('label');
+      const cb = el('input'); cb.type = 'checkbox'; cb.value = o.id;
+      lab.append(cb, el('span', null, o.lot + '　' + o.product + (o.client ? '（' + o.client + '）' : '')));
+      const n = el('input'); n.type = 'number'; n.min = '0'; n.step = 'any'; n.placeholder = '交幾箱';
+      const left = el('span', 'left', '未交 ' + num(st.left) + ' 箱');
+      const p = prev[o.id];
+      if (p) { cb.checked = p.checked; n.value = p.val; }
+      n.disabled = !cb.checked;
+      cb.addEventListener('change', () => { n.disabled = !cb.checked; if (cb.checked) n.focus(); syncFromPick(); });
+      n.addEventListener('input', syncFromPick);
+      row.append(lab, n, left);
+      list.appendChild(row);
+    });
+    syncFromPick();
+  }
+
+  function syncFromPick() {
+    const picks = pickedOrders();
+    if (picks.length) {
+      const orders = picks.map(p => data.orders.find(o => o.id === p.orderId));
+      $('lots').value = orders.map(o => o.lot).join(' / ');
+      $('boxes').value = round2(picks.reduce((s, p) => s + p.boxes, 0)) || '';
+      $('boxes').disabled = true;
+      if (!$('item').value.trim()) $('item').value = guessItem(orders[0]);
+    } else {
+      $('boxes').disabled = false;
+    }
+    updateHint();
+  }
+
+  // 請款品名：用這個產品上次請款用的名稱，沒有的話就用產品名
+  function guessItem(o) {
+    for (let i = data.records.length - 1; i >= 0; i--) {
+      const r = data.records[i];
+      if (r.type === 'income' && r.alloc.some(a => {
+        const oo = data.orders.find(x => x.id === a.orderId);
+        return oo && oo.product === o.product;
+      })) return r.item;
+    }
+    return o.product;
+  }
+
+  function updateHint() {
+    const b = Number($('boxes').value);
+    if (!(b > 0)) { $('hint').textContent = '填入箱數（或勾選工單並填各交幾箱）後，這裡會顯示顆數。'; return; }
+    const pcs = Math.round(b * PER_BOX);
+    let t = num(b) + ' 箱 × 25,200 = ' + num(pcs) + ' 顆' +
+      (unlocked ? ' × $' + data.price + ' = 小計 ' + money(pcs * data.price) : '');
+    pickedOrders().forEach(p => {
+      const o = data.orders.find(x => x.id === p.orderId);
+      const after = orderStatus(o).left - p.boxes;
+      t += '\n・' + o.lot + '：本次 ' + num(p.boxes) + ' 箱，交完後' +
+        (after > 0.0001 ? '還剩 ' + num(after) + ' 箱' : after < -0.0001 ? '超交 ' + num(-after) + ' 箱' : '全部交完 ✔');
+    });
+    $('hint').textContent = t;
+  }
+  $('boxes').addEventListener('input', updateHint);
+
+  $('form').addEventListener('submit', e => {
+    e.preventDefault();
+    const date = $('date').value;
+    if (!date) { alert('請選擇日期'); return; }
+    const note = $('note').value.trim();
+    if (mode === 'income') {
+      const item = $('item').value.trim();
+      const picks = pickedOrders();
+      if (picks.some(p => !(p.boxes > 0))) { alert('勾選的工單都要填這次交幾箱'); return; }
+      const boxes = picks.length ? picks.reduce((s, p) => s + p.boxes, 0) : Number($('boxes').value);
+      if (!item) { alert('請填寫品名'); return; }
+      if (!(boxes > 0)) { alert('請填寫數量（箱）'); return; }
+      // 有填工作日誌的工單：交貨不能超過成品在倉（二拋完 − 已交）
+      for (const p of picks) {
+        const o = data.orders.find(x => x.id === p.orderId);
+        if (!tracked(o)) continue;
+        const ps = prodStatus(o);
+        if (p.boxes > ps.stock + 0.0001 &&
+            !confirm('工單 ' + o.lot + ' 成品在倉只有 ' + num(Math.max(0, ps.stock)) + ' 箱（二拋完 ' + num(ps.p2) +
+              ' − 已交 ' + num(ps.delivered) + '），這次要交 ' + num(p.boxes) + ' 箱。\n\n確定要交嗎？（可能是工作日誌還沒填）')) return;
+      }
+      cloud('addShipment', { date, item, boxes: round2(boxes), lots: $('lots').value.trim(), note,
+        alloc: picks.map(p => ({ orderId: p.orderId, boxes: p.boxes })) }).then(ok => {
+        if (!ok) return;
+        $('boxes').value = ''; $('lots').value = ''; $('note').value = '';
+        $('pickList').innerHTML = '';
+        $('viewMonth').value = date.slice(0, 7); render();
+      });
+    } else {
+      const amount = Number($('amount').value);
+      if (!(amount > 0)) { alert('請填寫大於 0 的金額'); return; }
+      cloud('addExpense', { date, category: $('category').value, amount: round2(amount), note }).then(ok => {
+        if (!ok) return;
+        $('amount').value = ''; $('note').value = '';
+        $('viewMonth').value = date.slice(0, 7); render();
+      });
+    }
+  });
+
+  // ---------- 結案 ----------
+  let closingOrder = null;
+  function openCloseDlg(o) {
+    closingOrder = o;
+    $('closeTitle').textContent = '結案：' + o.lot;
+    // 預設用最後一次交貨的日期，沒有交貨紀錄就用今天
+    const last = data.records.filter(r => r.type === 'income' && r.alloc.some(a => a.orderId === o.id))
+      .map(r => r.date).sort().pop();
+    $('closeDate').value = last || todayStr();
+    $('closeDlg').showModal();
+  }
+  $('closeCancel').addEventListener('click', () => $('closeDlg').close());
+  $('closeForm').addEventListener('submit', e => {
+    e.preventDefault();
+    if (!$('closeDate').value) return;
+    closingOrder.closed = true;
+    closingOrder.closedDate = $('closeDate').value;
+    save(); $('closeDlg').close(); render();
+  });
+
+  // ---------- 金額鎖 ----------
+  // 注意：這只是畫面上遮住，資料本身還是存在這台電腦的瀏覽器裡
+  let unlocked = false;   // 只有 BOSS：請款金額、收入、利潤
+  let seeCost = false;    // BOSS 和主管：支出、薪資、人工成本
+  function hashPin(str) {
+    const s = 'capsule-ledger:' + str;
+    let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (let i = 0; i < s.length; i++) {
+      const ch = s.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16);
+  }
+  // 身分由 LINE 登入決定（試算表「權限」分頁）：staff 員工／lead 主管／boss
+  let role = 'staff';
+  function resetIdle() {}
+
+  function setRole(r) {
+    role = r;
+    unlocked = r === 'boss';
+    seeCost = r !== 'staff';   // 主管也看得到支出、薪資、人工成本
+    document.body.classList.toggle('locked', !unlocked);
+    document.body.classList.toggle('role-staff', r === 'staff');
+    document.body.classList.toggle('role-boss', r === 'boss');
+    $('roleBadge').textContent = r === 'boss' ? '● BOSS' : r === 'lead' ? '● 主管' : '';
+    if (!seeCost && mode === 'expense') setMode('income');
+    render(); updateHint(); updateOrderHint(); updateEditHint(); updateLogHint();
+    resetIdle();
+  }
+  const setLocked = lock => setRole(lock ? 'staff' : 'boss');
+
+
+  // ---------- 修改紀錄 ----------
+  let editingRec = null;
+  $('eCat').innerHTML = $('category').innerHTML;
+  function openEdit(r) {
+    editingRec = r;
+    const inc = r.type === 'income';
+    $('eTitle').textContent = inc ? '修改交貨紀錄' : '修改支出';
+    $('eDateLabel').textContent = inc ? '交貨日期' : '日期';
+    document.querySelectorAll('#editDlg .e-inc').forEach(x => x.hidden = !inc);
+    document.querySelectorAll('#editDlg .e-exp').forEach(x => x.hidden = inc);
+    $('eDate').value = r.date;
+    $('eNote').value = r.note || '';
+    if (inc) {
+      $('eItem').value = r.item;
+      $('eBoxes').value = r.boxes;
+      $('eLots').value = r.lots || '';
+      // 一次交好幾張工單時，各張的箱數分不開，箱數不能在這裡改
+      $('eBoxes').disabled = r.alloc.length > 1;
+    } else {
+      $('eCat').value = r.category;
+      $('eAmount').value = r.amount;
+    }
+    updateEditHint();
+    $('editDlg').showModal();
+  }
+  function updateEditHint() {
+    const r = editingRec; if (!r) return;
+    const d = $('eDate').value;
+    let t = '';
+    if (d && d.slice(0, 7) !== r.date.slice(0, 7)) {
+      t += '日期改到 ' + monthLabel(d.slice(0, 7)) + '，這筆會移到那個月的' + (r.type === 'income' ? '出貨明細' : '支出') + '。\n';
+    }
+    if (r.type === 'income') {
+      const b = Number($('eBoxes').value);
+      if (b > 0 && unlocked) t += '小計 ' + num(b) + ' 箱 × 25,200 × $' + r.price + ' = ' + money(Math.round(b * PER_BOX) * r.price);
+      if (r.alloc.length > 1) t += '\n這筆同時交了好幾張工單，箱數要改的話請刪除後重新新增。';
+    }
+    $('eHint').textContent = t;
+    $('eHint').hidden = !t;
+  }
+  ['eDate', 'eBoxes'].forEach(id => $(id).addEventListener('input', updateEditHint));
+  $('eCancel').addEventListener('click', () => $('editDlg').close());
+  $('editForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const r = editingRec;
+    const date = $('eDate').value;
+    if (!date) { alert('請選擇日期'); return; }
+    if (r.type === 'income') {
+      const item = $('eItem').value.trim();
+      const boxes = Number($('eBoxes').value);
+      if (!item) { alert('請填寫品名'); return; }
+      if (!(boxes > 0)) { alert('請填寫數量（箱）'); return; }
+      r.item = item;
+      r.lots = $('eLots').value.trim();
+      if (boxes !== r.boxes && r.alloc.length <= 1) {
+        r.boxes = round2(boxes);
+        if (r.alloc.length === 1) r.alloc[0].boxes = r.boxes;
+        r.amount = round2(Math.round(r.boxes * PER_BOX) * r.price);
+      }
+    } else {
+      const amount = Number($('eAmount').value);
+      if (!(amount > 0)) { alert('請填寫大於 0 的金額'); return; }
+      r.category = $('eCat').value;
+      r.amount = round2(amount);
+    }
+    r.date = date;
+    r.note = $('eNote').value.trim();
+    save();
+    $('editDlg').close();
+    $('viewMonth').value = date.slice(0, 7);
+    render();
+  });
+
+  function removeRecord(id) {
+    if (!confirm('確定要刪除這筆紀錄嗎？')) return;
+    data.records = data.records.filter(x => x.id !== id);
+    save(); render();
+  }
+
+  $('price').addEventListener('change', () => {
+    const p = Number($('price').value);
+    if (p >= 0) { data.price = p; save(); updateHint(); updateOrderHint(); }
+    else $('price').value = data.price;
+  });
+
+  // ---------- 員工名單 ----------
+  function renderWorkers() {
+    const ul = $('workerList'); ul.innerHTML = '';
+    if (!data.workers.length) ul.appendChild(el('li', 'empty', '還沒有員工，請在下面輸入名字'));
+    data.workers.forEach(w => {
+      const li = el('li');
+      li.appendChild(el('div', 'info', w.name));
+      const lab = el('label', 'sub'); lab.style.display = 'flex'; lab.style.gap = '4px'; lab.style.alignItems = 'center';
+      const cb = el('input'); cb.type = 'checkbox'; cb.checked = w.paid !== false; cb.style.width = 'auto';
+      cb.addEventListener('change', () => { w.paid = cb.checked; save(); render(); });
+      lab.append(cb, '計薪');
+      const del = el('button', 'del', '刪除'); del.type = 'button';
+      del.addEventListener('click', () => {
+        const n = data.logs.filter(l => l.worker === w.name).length;
+        if (!confirm('確定要把 ' + w.name + ' 從名單刪掉嗎？' + (n ? '\n（他的 ' + n + ' 筆工作日誌會保留）' : ''))) return;
+        data.workers = data.workers.filter(x => x !== w); save(); renderWorkers(); render();
+      });
+      li.append(lab, del); ul.appendChild(li);
+    });
+  }
+  $('workersBtn').addEventListener('click', () => { renderWorkers(); $('workersDlg').showModal(); $('newWorker').focus(); });
+  function addWorker() {
+    const n = $('newWorker').value.trim(); if (!n) return;
+    if (data.workers.some(w => w.name === n)) { alert('名單裡已經有 ' + n + ' 了'); return; }
+    data.workers.push({ name: n, paid: true }); $('newWorker').value = '';
+    save(); renderWorkers(); render();
+  }
+  $('addWorker').addEventListener('click', addWorker);
+  $('newWorker').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addWorker(); } });
+  $('workersDone').addEventListener('click', () => $('workersDlg').close());
+  $('workersForm').addEventListener('submit', e => e.preventDefault());
+
+  // ---------- 計件單價 ----------
+  ['raw', 'p1', 'p2', 'mix'].forEach(k => {
+    $('rate_' + k).addEventListener('change', () => {
+      const v = Number($('rate_' + k).value);
+      if (v >= 0 && $('rate_' + k).value !== '') { data.rates[k] = v; save(); }
+      else $('rate_' + k).value = data.rates[k];
+    });
+  });
+
+  // ---------- 工作日誌表單 ----------
+  let editingLogId = null;
+  function logOrderOptions(sel, current) {
+    sel.innerHTML = '';
+    const none = el('option', null, '—（不用選工單）'); none.value = ''; sel.appendChild(none);
+    data.orders
+      .filter(o => !completionDate(o) || o.id === current || (tracked(o) && prodStatus(o).p2 < o.target))
+      .forEach(o => { const op = el('option', null, o.lot + '　' + o.product); op.value = o.id; sel.appendChild(op); });
+    sel.value = current || '';
+  }
+  function logLine(v = {}) {
+    const row = el('div', 'log-line');
+    const so = el('select'); so.dataset.k = 'order';
+    const ss = el('select'); ss.dataset.k = 'stage';
+    Object.entries(STAGES).forEach(([k, s]) => { const op = el('option', null, s.name); op.value = k; ss.appendChild(op); });
+    const q = el('input'); q.type = 'number'; q.min = '0'; q.step = 'any'; q.placeholder = '數量'; q.dataset.k = 'qty';
+    const wrapQ = el('span'); wrapQ.style.display = 'flex'; wrapQ.style.gap = '4px'; wrapQ.style.alignItems = 'center';
+    const unit = el('span', 'unit'); wrapQ.append(q, unit);
+    const n = el('input'); n.placeholder = '備註（可不填）'; n.dataset.k = 'note';
+    const x = el('button', 'del', '刪'); x.type = 'button';
+    x.addEventListener('click', () => { if ($('logLines').children.length > 1) { row.remove(); updateLogHint(); } });
+    logOrderOptions(so, v.orderId);
+    ss.value = v.stage || 'raw';
+    q.value = v.qty ?? '';
+    n.value = v.note || '';
+    const sync = () => {
+      unit.textContent = STAGES[ss.value].unit;
+      so.disabled = ss.value === 'other';
+      if (ss.value === 'other') so.value = '';
+      updateLogHint();
+    };
+    ss.addEventListener('change', sync); so.addEventListener('change', updateLogHint); q.addEventListener('input', updateLogHint);
+    row.append(so, ss, wrapQ, n, x);
+    $('logLines').appendChild(row);
+    sync();
+  }
+  $('addLogLine').addEventListener('click', () => {
+    const last = [...$('logLines').children].at(-1);
+    logLine({ orderId: last ? last.querySelector('[data-k=order]').value : '', stage: 'p1' });
+  });
+  function readLogLines() {
+    return [...$('logLines').children].map(row => {
+      const g = k => row.querySelector('[data-k=' + k + ']');
+      return { orderId: g('order').value || null, stage: g('stage').value, qty: Number(g('qty').value) || 0, note: g('note').value.trim() };
+    }).filter(l => l.qty > 0 || l.note);
+  }
+  function updateLogHint() {
+    const lines = readLogLines();
+    let t = '不管誰做（包括老闆自己），都要填，工單進度才對得起來。同一桶要先做半成品，才能一拋；一拋完才能二拋。';
+    const ids = [...new Set(lines.filter(l => l.orderId && CHAIN.includes(l.stage)).map(l => l.orderId))];
+    ids.forEach(id => {
+      const o = data.orders.find(x => x.id === id); if (!o) return;
+      const s = prodSums(o, null, data.logs.filter(l => l.id !== editingLogId));
+      t += '\n・' + o.lot + ' 目前：半成品 ' + num(s.raw) + '、一拋 ' + num(s.p1) + '（還能一拋 ' + num(s.raw - s.p1) +
+        '）、二拋 ' + num(s.p2) + '（還能二拋 ' + num(s.p1 - s.p2) + '）';
+    });
+    if (seeCost) {
+      const w = $('lWorker').value;
+      let pay = 0; lines.forEach(l => pay += l.qty * (data.rates[l.stage] || 0));
+      if (pay && w) t += '\n這次計件 ' + money(pay) + (isPaid(w) ? '' : '（' + w + ' 不計薪）');
+    }
+    $('logHint').textContent = t;
+  }
+  function fillWorkerSelect(sel, withAll) {
+    const cur = sel.value;
+    sel.innerHTML = '';
+    if (withAll) { const op = el('option', null, '全部員工'); op.value = ''; sel.appendChild(op); }
+    else { const op = el('option', null, data.workers.length ? '— 請選擇 —' : '— 請先按「員工名單」新增 —'); op.value = ''; sel.appendChild(op); }
+    const names = [...new Set(data.workers.map(w => w.name).concat(withAll ? data.logs.map(l => l.worker) : []))];
+    names.forEach(n => { const op = el('option', null, n + (isPaid(n) ? '' : '（不計薪）')); op.value = n; sel.appendChild(op); });
+    sel.value = names.includes(cur) ? cur : '';
+  }
+  function resetLogForm() {
+    editingLogId = null;
+    $('logLines').innerHTML = '';
+    logLine();
+    $('logSubmit').textContent = '新增日誌';
+    $('logCancel').hidden = true;
+    updateLogHint();
+  }
+  $('logCancel').addEventListener('click', resetLogForm);
+  $('lWorker').addEventListener('change', updateLogHint);
+  function editLog(l) {
+    editingLogId = l.id;
+    $('lDate').value = l.date;
+    fillWorkerSelect($('lWorker'));
+    $('lWorker').value = l.worker;
+    $('logLines').innerHTML = '';
+    logLine(l);
+    $('logSubmit').textContent = '儲存修改';
+    $('logCancel').hidden = false;
+    updateLogHint();
+    $('logForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  $('logForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const date = $('lDate').value, worker = $('lWorker').value;
+    if (!date) { alert('請選擇日期'); return; }
+    if (!worker) { alert('請選擇是誰做的（名單裡沒有的話，先按「員工名單」新增）'); return; }
+    const lines = readLogLines();
+    if (!lines.length) { alert('請至少填一項數量'); return; }
+    for (const l of lines) {
+      // 沒選工單的話，雲端會照開單先後自動分配
+      if (l.stage !== 'other' && !(l.qty > 0)) { alert(STAGES[l.stage].name + ' 請填數量'); return; }
+    }
+    const old = editingLogId ? data.logs.find(l => l.id === editingLogId) : null;
+    const others = data.logs.filter(l => l.id !== editingLogId);
+    const newLogs = lines.map((l, i) => ({
+      id: old && i === 0 ? old.id : uid() + i, date, worker, orderId: l.orderId, stage: l.stage,
+      qty: round2(l.qty), note: l.note,
+      rate: old && i === 0 && old.stage === l.stage ? old.rate : (data.rates[l.stage] || 0)
+    }));
+    // 混料沒選工單：照總重自動分配
+    newLogs.forEach((l, i) => {
+      if (l.stage === 'mix' && !l.orderId) l.orderId = allocate('mix', l.qty, others.concat(newLogs.slice(0, i))).parts[0].orderId;
+    });
+    const err = chainError(newLogs, others);
+    if (err) { alert(err); return; }
+    // 送到雲端（雲端會再檢查一次，並自動分配混料）
+    cloud('addLog', { date, worker, lines: lines.map(l => ({ stage: l.stage, qty: l.qty, note: l.note, orderId: l.orderId })) })
+      .then(ok => { if (!ok) return; $('viewMonth').value = date.slice(0, 7); resetLogForm(); render(); });
+  });
+  function removeLog(l) {
+    if (!confirm('確定要刪除這筆工作日誌嗎？\n' + l.date + '　' + l.worker + '　' + STAGES[l.stage].name + ' ' + num(l.qty))) return;
+    const others = data.logs.filter(x => x.id !== l.id);
+    // 刪掉之後，後面的站不能比前面多
+    const o = data.orders.find(x => x.id === l.orderId);
+    if (o && CHAIN.includes(l.stage)) {
+      const s = prodSums(o, null, others);
+      if ((s.p1 > s.raw + 0.0001 || s.p2 > s.p1 + 0.0001) &&
+          !confirm('刪掉後，工單 ' + o.lot + ' 會變成 半成品 ' + num(s.raw) + '、一拋 ' + num(s.p1) + '、二拋 ' + num(s.p2) +
+            '，後面的站比前面多，對不起來。\n\n還是要刪嗎？')) return;
+    }
+    data.logs = others; save(); render();
+  }
+
+  // ---------- 員工畫面：工作登記 ----------
+  // 員工只填項目和數量，工單由系統照開單先後自動分配（先開的先做）
+  function allocate(stage, qty, logs = data.logs) {
+    const sorted = [...data.orders].filter(o => !o.closed)
+      .sort((a, b) => (a.openDate || '').localeCompare(b.openDate || '') || a.id - b.id);
+    if (stage === 'mix') {
+      // 混料：一天最多 1500 公斤。先開的工單混夠天數了，就算下一張（新工單提早混料銜接）
+      const o = sorted.find(x => !completionDate(x) && mixDone(x, logs) < mixNeed(x) - 0.0001);
+      return { parts: [{ orderId: o ? o.id : null, qty }] };   // 找不到就留給 BOSS 指定
+    }
+    if (!CHAIN.includes(stage)) return { parts: [{ orderId: null, qty }] };
+    const parts = []; let left = qty;
+    if (stage === 'raw') {
+      const cands = sorted.filter(o => !completionDate(o));
+      if (!cands.length) return { err: '目前沒有進行中的工單，請通知管理者先建立工單。' };
+      for (const o of cands) {
+        if (left <= 0.0001) break;
+        const cap = o.target - prodSums(o, null, logs).raw;
+        if (cap <= 0.0001) continue;
+        const q = Math.min(cap, left); parts.push({ orderId: o.id, qty: round2(q) }); left -= q;
+      }
+      if (left > 0.0001) {   // 超過預計數量（實際做得比較多），算在最後一張
+        const last = parts.length ? parts.at(-1) : null;
+        if (last) last.qty = round2(last.qty + left);
+        else parts.push({ orderId: cands.at(-1).id, qty: round2(left) });
+      }
+      return { parts };
+    }
+    const prev = CHAIN[CHAIN.indexOf(stage) - 1];
+    let capAll = 0;
+    for (const o of sorted) {
+      const s = prodSums(o, null, logs);
+      const cap = s[prev] - s[stage];
+      if (cap <= 0.0001) continue;
+      capAll += cap;
+      if (left <= 0.0001) continue;
+      const q = Math.min(cap, left); parts.push({ orderId: o.id, qty: round2(q) }); left -= q;
+    }
+    if (left > 0.0001) return { err: STAGES[prev].name.replace('（含打包）', '') + '做好、還沒' + STAGES[stage].name.replace('（含打包）', '') +
+      '的只剩 ' + num(capAll) + ' 桶，不能登記 ' + num(qty) + ' 桶。\n請再確認數量，或請先登記' + STAGES[prev].name.replace('（含打包）', '') + '。' };
+    return { parts };
+  }
+
+  let sStage = 'raw';
+  document.querySelectorAll('#sStage button').forEach(b => b.addEventListener('click', () => {
+    sStage = b.dataset.v;
+    document.querySelectorAll('#sStage button').forEach(x => x.classList.toggle('on', x === b));
+    $('sUnit').textContent = STAGES[sStage].unit || '數量';
+    $('sQty').focus();
+  }));
+  $('sDate').addEventListener('change', renderStaff);
+  $('staffForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const date = $('sDate').value;
+    const qty = Number($('sQty').value) || 0, note = $('sNote').value.trim();
+    if (!date) { alert('請選日期'); return; }
+    if (date !== cloudInfo.today && date !== cloudInfo.yesterday) { alert('只能登記今天，或補登昨天'); $('sDate').value = cloudInfo.today; renderStaff(); return; }
+    if (sStage !== 'other' && !(qty > 0)) { alert('請填數量'); $('sQty').focus(); return; }
+    if (sStage === 'other' && !qty && !note) { alert('「其它」請在備註寫做了什麼'); return; }
+    // 工單由雲端照開單先後自動分配，也在雲端檢查一拋、二拋有沒有超過
+    cloud('addLog', { date, lines: [{ stage: sStage, qty, note }] }).then(ok => {
+      if (!ok) return;
+      $('sQty').value = ''; $('sNote').value = '';
+    });
+  });
+  function renderStaff() {
+    // 名字由 LINE 登入決定，不能選
+    $('sWorker').innerHTML = '';
+    const op = el('option', null, cloudInfo.me || ''); op.value = cloudInfo.me || ''; $('sWorker').appendChild(op);
+    $('sWorker').disabled = true;
+    // 日期只能今天或昨天（補登前一天），以雲端的台灣時間為準
+    const t = cloudInfo.today || todayStr(), y = cloudInfo.yesterday || yesterdayStr();
+    $('sDate').min = y; $('sDate').max = t;
+    if (!$('sDate').value || $('sDate').value < y || $('sDate').value > t) $('sDate').value = t;
+    const date = $('sDate').value;
+    $('sListTitle').textContent = (date === t ? '今天' : '昨天') + ' 已登記';
+    // 同一次登記被分到好幾張工單的，合併成一行（員工只拿得到自己的登記）
+    const groups = [];
+    (cloudInfo.myLogs || []).filter(l => l.date === date).forEach(l => {
+      let g = groups.find(x => x.key === l.grp);
+      if (!g) groups.push(g = { key: l.grp, stage: l.stage, qty: 0, note: l.note });
+      g.qty += l.qty;
+    });
+    const ul = $('sList'); ul.innerHTML = '';
+    if (!groups.length) ul.appendChild(el('li', 'empty', '還沒有登記'));
+    groups.forEach(g => {
+      const li = el('li');
+      const info = el('div', 'info');
+      info.appendChild(el('div', null, STAGES[g.stage].name.replace('（不計薪）', '').replace('（含打包）', '') +
+        (g.qty ? '　' + num(g.qty) + ' ' + STAGES[g.stage].unit : '')));
+      if (g.note) info.appendChild(el('div', 'rnote', g.note));
+      li.appendChild(info); ul.appendChild(li);
+    });
+    // 工單進度：只有總數，看不到批號、也看不到是誰做的
+    const pb = $('sProgBody'); pb.innerHTML = '';
+    const prog = cloudInfo.progress || [];
+    if (!prog.length) { const tr = el('tr'); const c = td('目前沒有進行中的工單'); c.colSpan = 7; tr.appendChild(c); pb.appendChild(tr); }
+    prog.forEach(o => {
+      const tr = el('tr');
+      tr.append(td(o.product), td(num(o.target) + ' 箱'), td(num(o.raw)), td(num(o.p1)), td(num(o.p2)),
+        td(num(o.delivered)), td(num(Math.max(0, o.target - o.delivered))));
+      pb.appendChild(tr);
+    });
+  }
+
+  // ---------- 薪資加減項 ----------
+  $('adjForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const worker = $('adjWorker').value, label = $('adjLabel').value.trim(), amount = Number($('adjAmount').value);
+    if (!worker) { alert('請選擇員工'); return; }
+    if (!amount) { alert('請填金額（扣款填負數）'); return; }
+    const view = $('viewMonth').value || todayStr().slice(0, 7);
+    cloud('addAdj', { ym: view, worker, label, amount: round2(amount) }).then(ok => {
+      if (ok) { $('adjLabel').value = ''; $('adjAmount').value = ''; }
+    });
+  });
+
+  // ---------- 列印工作日誌／薪資表 ----------
+  let dailyWasOpen = false;
+  $('printPayBtn').addEventListener('click', () => {
+    dailyWasOpen = $('dailyWrap').open;
+    $('dailyWrap').open = true;          // 列印時每日明細一定要印出來
+    document.body.classList.add('print-pay');
+    window.print();
+  });
+  window.addEventListener('afterprint', () => {
+    if (document.body.classList.contains('print-pay')) $('dailyWrap').open = dailyWasOpen;
+    document.body.classList.remove('print-pay');
+  });
+
+  function renderLogs(view) {
+    const [y, m] = view.split('-').map(Number);
+    const lastDay = new Date(y, m, 0).getDate();
+    const today = todayStr();
+    fillWorkerSelect($('lWorker'));
+    fillWorkerSelect($('logFilter'), true);
+    fillWorkerSelect($('adjWorker'));
+    ['raw', 'p1', 'p2', 'mix'].forEach(k => { if (document.activeElement !== $('rate_' + k)) $('rate_' + k).value = data.rates[k]; });
+    if (!editingLogId) [...$('logLines').querySelectorAll('[data-k=order]')].forEach(s => logOrderOptions(s, s.value));
+
+    const who = $('logFilter').value;
+    $('logTitle').textContent = (view === today.slice(0, 7) ? '本月' : monthLabel(view)) + '工作日誌';
+    $('payPrintTitle').textContent = (data.company ? data.company + ' ' : '') + y + ' 年 ' + m + ' 月 ' +
+      (who ? who + ' ' : '') + (seeCost ? '薪資明細' : '工作明細');
+    const logs = data.logs.filter(l => l.date.slice(0, 7) === view && (!who || l.worker === who))
+      .sort((a, b) => a.date.localeCompare(b.date) || a.worker.localeCompare(b.worker) || CHAIN.indexOf(a.stage) - CHAIN.indexOf(b.stage) || a.id - b.id);
+
+    // 每日明細：沒有人填的日子顯示「休」
+    const body = $('logBody'); body.innerHTML = '';
+    const until = view === today.slice(0, 7) ? Number(today.slice(8)) : view < today.slice(0, 7) ? lastDay : 0;
+    let total = 0;
+    for (let d = 1; d <= lastDay; d++) {
+      const ds = view + '-' + pad(d);
+      const dayLogs = logs.filter(l => l.date === ds);
+      if (!dayLogs.length) {
+        if (d > until) continue;
+        const tr = el('tr', 'rest');
+        tr.append(td(m + '/' + d, 'c'), td(''), td('休'), td(''), td('—', 'c'), td('—', 'c'), td('—', 'c'), td('—', 'c'), td(''), td('', 'act'));
+        body.appendChild(tr); continue;
+      }
+      dayLogs.forEach((l, i) => {
+        const o = data.orders.find(x => x.id === l.orderId);
+        const paid = isPaid(l.worker);
+        const amt = l.stage === 'other' ? 0 : l.qty * (l.rate || 0);
+        if (paid) total += amt;
+        const tr = el('tr');
+        // 混料沒指定工單：請 BOSS 到試算表「工作日誌」填批號
+        const lotTd = td(o ? o.lot : (l.stage === 'mix' ? '⚠ 未指定' : ''));
+        tr.append(td(i === 0 ? m + '/' + d : '', 'c'), td(l.worker), td(STAGES[l.stage].name), lotTd,
+          td(l.stage === 'other' && !l.qty ? '—' : plain(l.qty), 'c'), td(STAGES[l.stage].unit || '—', 'c'),
+          td(l.stage === 'other' ? '—' : plain(l.rate || 0), 'r'),
+          td(l.stage === 'other' ? '—' : paid ? plain(amt) : '不計薪', 'r'),
+          td(l.note, 'note'));
+        const act = td('', 'act');
+        const ed = el('button', 'edit boss-act', '修改'); ed.addEventListener('click', () => editLog(l));
+        const del = el('button', 'del boss-act', '刪除'); del.addEventListener('click', () => removeLog(l));
+        act.append(ed, del); tr.appendChild(act);
+        body.appendChild(tr);
+      });
+    }
+    if (!logs.length && !until) {
+      const tr = el('tr'); const c = td('這個月還沒有工作日誌', 'c'); c.colSpan = seeCost ? 9 : 7;
+      tr.append(c, td('', 'act')); body.appendChild(tr);
+    }
+    const unassigned = logs.filter(l => l.stage === 'mix' && !l.orderId).length;
+    $('dailySummary').textContent = '每日明細（' + logs.length + ' 筆，點開看）' + (unassigned ? '　⚠ 有 ' + unassigned + ' 筆混料還沒指定工單（請到試算表「工作日誌」填批號）' : '');
+    if (unassigned) $('dailyWrap').open = true;
+    const tot = el('tr', 'total');
+    const lbl = td('總　計', 'c'); lbl.colSpan = 7;
+    tot.append(lbl, td(plain(round2(total)), 'r'), td(''), td('', 'act'));
+    body.appendChild(tot);
+
+    // 項目小計
+    const ib = $('itemSumBody'); ib.innerHTML = '';
+    let n = 0, sumAmt = 0;
+    ['raw', 'p1', 'p2', 'mix'].forEach(k => {
+      const ls = logs.filter(l => l.stage === k); if (!ls.length) return;
+      let qty = 0, amt = 0; const per = {}; const rates = new Set();
+      ls.forEach(l => {
+        qty += l.qty; per[l.worker] = (per[l.worker] || 0) + l.qty; rates.add(l.rate || 0);
+        if (isPaid(l.worker)) amt += l.qty * (l.rate || 0);
+      });
+      sumAmt += amt;
+      const tr = el('tr');
+      tr.append(td(String(++n), 'c'), td(STAGES[k].name), td(plain(qty) + ' ' + STAGES[k].unit, 'c'),
+        td(rates.size === 1 ? plain([...rates][0]) : '—', 'r'), td(plain(round2(amt)), 'r'),
+        td(Object.entries(per).map(([w, q]) => w + ' ' + plain(q) + (isPaid(w) ? '' : '（不計薪）')).join('、'), 'note'));
+      ib.appendChild(tr);
+    });
+    if (!n) { const tr = el('tr'); const c = td('—', 'c'); c.colSpan = 6; tr.appendChild(c); ib.appendChild(tr); }
+    else {
+      const tr = el('tr', 'total'); const c = td('合　計', 'c'); c.colSpan = 4;
+      tr.append(c, td(plain(round2(sumAmt)), 'r'), td('')); ib.appendChild(tr);
+    }
+
+    // 薪資（只有 Admin 看得到）
+    const pr = payrollFor(view);
+    const pb = $('payBody'); pb.innerHTML = '';
+    const names = Object.keys(pr.by).filter(w => !who || w === who);
+    if (!names.length) { const tr = el('tr'); const c = td('這個月沒有要計薪的紀錄', 'c'); c.colSpan = 4; tr.appendChild(c); pb.appendChild(tr); }
+    let pt = 0;
+    names.forEach(w => {
+      const v = pr.by[w]; pt += v.total;
+      const tr = el('tr');
+      tr.append(td(w), td(plain(v.piece), 'r'), td(v.adj ? plain(v.adj) : '—', 'r'), td(plain(v.total), 'r'));
+      pb.appendChild(tr);
+    });
+    if (names.length > 1) {
+      const tr = el('tr', 'total'); tr.append(td('合　計', 'c'), td(''), td(''), td(plain(round2(pt)), 'r')); pb.appendChild(tr);
+    }
+    const al = $('adjList'); al.innerHTML = '';
+    data.payAdj.filter(a => a.ym === view && (!who || a.worker === who)).forEach(a => {
+      const li = el('li');
+      const info = el('div', 'info'); info.append(el('span', 'tag', a.worker), el('span', null, a.label));
+      const del = el('button', 'del boss-act', '刪除');
+      del.addEventListener('click', () => {
+        if (!confirm('刪除 ' + a.worker + ' 的「' + a.label + '」' + money(a.amount) + '？')) return;
+        data.payAdj = data.payAdj.filter(x => x !== a); save(); render();
+      });
+      li.append(info, el('div', 'money ' + (a.amount < 0 ? 'expense' : 'income'), (a.amount > 0 ? '+' : '') + money(a.amount)), del);
+      al.appendChild(li);
+    });
+  }
+  $('logFilter').addEventListener('change', render);
+
+  // ---------- 畫面 ----------
+  function totalsFor(ym) {
+    let inc = 0, exp = 0, boxes = 0;
+    data.records.forEach(r => {
+      if (r.date.slice(0, 7) !== ym) return;
+      if (r.type === 'income') { inc += r.amount; boxes += r.boxes; }
+      else exp += r.amount;
+    });
+    const pay = payrollFor(ym).total;
+    return { inc: round2(inc), exp: round2(exp + pay), pay, boxes };
+  }
+
+  function orderCard(o, cutoff) {
+    const st = orderStatus(o, cutoff);
+    const live = orderStatus(o);   // 按鈕用即時狀態
+    const box = el('div', 'order');
+    const top = el('div', 'order-top');
+    top.appendChild(el('span', 'order-lot', o.lot));
+    top.appendChild(el('span', null, o.product));
+    const over = st.left < -0.0001;
+    top.appendChild(el('span', 'status ' + (over ? 'over' : st.finished ? 'done' : 'open'),
+      over ? '超交' : st.finished ? (o.closed && st.left > 0.0001 ? '已結案' : '已交完') : '進行中'));
+    const meta = [o.client, o.openDate && '開單 ' + roc(o.openDate), o.dueDate && '預定完成 ' + roc(o.dueDate)].filter(Boolean).join('　');
+    top.appendChild(el('span', 'order-meta', meta));
+    box.appendChild(top);
+
+    const pr = el('div', 'progress');
+    pr.append(
+      el('span', null, '預計交貨 ' + num(st.target) + ' 箱' + (o.pcs ? '（工單參考 ' + num(o.pcs) + ' 粒）' : '')),
+      el('span', 'income', '已交 ' + num(st.done) + ' 箱' + (o.prior ? '（含之前已交 ' + num(o.prior) + ' 箱）' : '')),
+      el('span', null, st.left > 0.0001 ? '未交 ' + num(st.left) + ' 箱' : over ? '超交 ' + num(-st.left) + ' 箱' : '未交 0 箱')
+    );
+    box.appendChild(pr);
+    const bar = el('div', 'bar'); const fill = el('span');
+    fill.style.width = Math.min(100, st.target ? st.done / st.target * 100 : 0) + '%';
+    bar.appendChild(fill); box.appendChild(bar);
+
+    // 生產進度（有填工作日誌才顯示）
+    if (tracked(o)) {
+      const ps = prodStatus(o, cutoff);
+      const g = el('div', 'prod');
+      const cell = (k, v, w) => {
+        const d = el('div'); d.append(el('span', null, k), el('b', null, num(v) + ' 桶'));
+        if (w) d.appendChild(el('span', 'w', w)); g.appendChild(d);
+      };
+      cell('半成品', ps.raw, ps.rawLeft > 0.0001 ? '還差 ' + num(ps.rawLeft) + ' 桶' : '');
+      cell('一拋', ps.p1, ps.waitP1 > 0.0001 ? '待一拋 ' + num(ps.waitP1) : '');
+      cell('二拋＋打包', ps.p2, ps.waitP2 > 0.0001 ? '待二拋 ' + num(ps.waitP2) : '');
+      cell('已交貨', ps.delivered, '');
+      cell('成品在倉', ps.stock, ps.stock < -0.0001 ? '交貨比二拋多，請檢查' : '');
+      cell('未交貨', Math.max(0, st.left), '');
+      box.appendChild(g);
+    }
+    const md = mixDone(o), mn = mixNeed(o);
+    box.appendChild(el('div', 'sub', '混料 ' + num(md) + '／' + mn + ' 天（' +
+      (Number(o.kg) > 0 ? num(o.kg) + ' 公斤 ÷ 每天最多 1,500 公斤' : '沒填總重，先算 1 天') + '）'));
+    // 人工成本（只有 Admin 看得到）
+    const lc = laborCost(o, cutoff);
+    if (Object.keys(lc.by).length) {
+      const parts = ['mix', 'raw', 'p1', 'p2'].filter(k => lc.by[k])
+        .map(k => STAGES[k].name + ' ' + num(lc.by[k].qty) + ' ' + STAGES[k].unit + ' ' + money(round2(lc.by[k].amt)));
+      box.appendChild(el('div', 'sub', '人工成本 ' + money(lc.total) + '（' + parts.join('、') + '；不計薪的人不算）'));
+    }
+
+    // 詳細
+    const detail = el('div', 'order-detail'); detail.hidden = true;
+    const dl = el('dl');
+    [['劑型', o.form], ['顏色／編號', o.color], ['粉包／膠囊大小', o.size],
+     ['數量（公斤）', o.kg === '' || o.kg == null ? '' : num(o.kg) + ' 公斤'],
+     ['每粒重量', avgMg(o.wMin, o.wMax) ? num(o.wMin || 0) + '～' + num(o.wMax || 0) + ' mg（均值 ' + num(avgMg(o.wMin, o.wMax)) + ' mg）' : ''],
+     ['工單數量', o.pcs ? num(o.pcs) + ' 粒（參考）' : ''],
+     ['代工內容', o.content]]
+      .filter(([, v]) => v).forEach(([k, v]) => dl.append(el('dt', null, k), el('dd', null, v)));
+    detail.appendChild(dl);
+    if (o.ingredients.length) {
+      const t = el('table');
+      const h = el('tr'); ['原料', '劑量', '總劑量'].forEach(x => h.appendChild(el('th', null, x)));
+      t.appendChild(h);
+      let sum = 0;
+      o.ingredients.forEach(i => {
+        const tr = el('tr'); tr.append(td(i.name), td(i.dose), td(i.total)); t.appendChild(tr);
+        sum += Number(i.total) || 0;
+      });
+      if (sum) { const tr = el('tr'); tr.append(td('合計'), td(''), td(num(sum))); t.appendChild(tr); }
+      detail.appendChild(t);
+    }
+    const hist = data.records.filter(r => r.type === 'income' && r.alloc.some(a => a.orderId === o.id))
+      .sort((a, b) => a.date.localeCompare(b.date));
+    if (hist.length || o.prior) {
+      detail.appendChild(el('h3', null, '交貨紀錄'));
+      if (o.prior) detail.appendChild(el('div', null, '之前已交（沒記在這裡）　' + num(o.prior) + ' 箱'));
+      hist.forEach(r => {
+        const a = r.alloc.find(x => x.orderId === o.id);
+        detail.appendChild(el('div', null, r.date + '　' + num(a.boxes) + ' 箱'));
+      });
+    }
+    box.appendChild(detail);
+
+    const act = el('div', 'order-actions');
+    const bDetail = el('button', 'btn ghost small', '看詳細');
+    bDetail.type = 'button';
+    bDetail.addEventListener('click', () => {
+      detail.hidden = !detail.hidden;
+      bDetail.textContent = detail.hidden ? '看詳細' : '收起';
+    });
+    const bEdit = el('button', 'btn ghost small boss-act', '修改');
+    bEdit.type = 'button';
+    bEdit.addEventListener('click', () => openOrderForm(o));
+    const bClose = el('button', 'btn ghost small boss-act', o.closed ? '重新開啟' : '結案');
+    bClose.type = 'button';
+    bClose.title = '沒交滿也要結束這張工單時使用';
+    bClose.addEventListener('click', () => {
+      if (o.closed) { o.closed = false; o.closedDate = ''; save(); render(); return; }
+      openCloseDlg(o);
+    });
+    const bDel = el('button', 'del boss-act', '刪除');
+    bDel.type = 'button';
+    bDel.addEventListener('click', () => {
+      const used = hist.length ? '\n（已經交過貨的出貨紀錄不會被刪掉）' : '';
+      if (!confirm('確定要刪除工單 ' + o.lot + ' 嗎？' + used)) return;
+      data.orders = data.orders.filter(x => x.id !== o.id);
+      save(); render();
+    });
+    if (!(live.finished && !o.closed)) act.append(bDetail, bEdit, bClose, bDel);
+    else act.append(bDetail, bEdit, bDel);
+    box.appendChild(act);
+    return box;
+  }
+
+  function render() {
+    const today = todayStr();
+    const view = $('viewMonth').value || today.slice(0, 7);
+    const prefix = view === today.slice(0, 7) ? '本月' : monthLabel(view);
+    const inView = data.records.filter(r => r.date.slice(0, 7) === view);
+
+    // 收入／支出／利潤
+    const t = totalsFor(view);
+    $('lblIncome').textContent = prefix + '收入';
+    $('lblExpense').textContent = prefix + '支出' + (!seeCost && t.pay ? '（不含計件薪資）' : '');
+    $('lblProfit').textContent = prefix + '利潤';
+    $('sumIncome').textContent = money(t.inc);
+    $('lblShip').textContent = prefix + '出貨';
+    $('sumShip').textContent = num(t.boxes) + ' 箱';
+    $('sumShipPcs').textContent = num(t.boxes * PER_BOX) + ' 顆';
+    $('sumExpense').textContent = money(seeCost ? t.exp : round2(t.exp - t.pay));
+    const profit = t.inc - t.exp;
+    $('sumProfit').textContent = money(profit);
+    $('sumProfit').className = 'big ' + (profit >= 0 ? 'income' : 'expense');
+    $('todaySpent').textContent = money(data.records
+      .filter(r => r.type === 'expense' && r.date === today).reduce((s, r) => s + r.amount, 0));
+
+    // 工單：跟著查看月份。進行中 = 月底還沒完成；已完成 = 這個月完成的
+    // 當月（或之後的月份）用即時數量；過去的月份算到月底為止
+    const thisMonth = today.slice(0, 7);
+    const vStart = view + '-01';
+    const [vy, vm] = view.split('-').map(Number);
+    const vEnd = view + '-' + pad(new Date(vy, vm, 0).getDate());
+    const isPast = view < thisMonth;
+    const cardCut = isPast ? vEnd : null;
+    const openBox = $('openOrders'); openBox.innerHTML = '';
+    const doneBox = $('doneOrders'); doneBox.innerHTML = '';
+    const sorted = [...data.orders].sort((a, b) => (a.openDate || '').localeCompare(b.openDate || '') || a.id - b.id);
+    const open = sorted.filter(o => {
+      const cd = completionDate(o);
+      if (cd && (!isPast || cd <= vEnd)) return false;              // 已經完成
+      if (!isPast) return true;
+      // 過去的月份：那時要已經開單（或已經有出貨）才列
+      return !o.openDate || o.openDate <= vEnd || deliveredBoxes(o.id, '0000-01-01', vEnd) > 0;
+    });
+    const done = sorted.filter(o => {
+      const cd = completionDate(o);
+      return cd && cd >= vStart && cd <= (isPast ? vEnd : '9999-12-31');
+    }).reverse();
+    $('ordersTitle').textContent = isPast ? '工單（截至 ' + vEnd.replace(/-/g, '/') + '）' : '工單（進行中）';
+    if (!open.length) openBox.appendChild(el('div', 'empty', isPast ? '那個月底沒有未完成的工單' : '目前沒有進行中的工單，按右上角「＋ 新增工單」建立。'));
+    open.forEach(o => openBox.appendChild(orderCard(o, cardCut)));
+    done.forEach(o => doneBox.appendChild(orderCard(o, cardCut)));
+    $('doneWrap').hidden = !done.length;
+    $('doneSummary').textContent = (view === thisMonth ? '本月' : monthLabel(view)) + '完成的工單（' + done.length + ' 張）';
+
+    // 請款單（只算這個月 1 號到月底交的貨）
+    const [y, m] = view.split('-').map(Number);
+    const lastDay = new Date(y, m, 0).getDate();
+    $('period').textContent = y + '/' + pad(m) + '/01-' + y + '/' + pad(m) + '/' + pad(lastDay);
+    const ib = $('invoiceBody'); ib.innerHTML = '';
+    const incomes = inView.filter(r => r.type === 'income')
+      .sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
+    if (!incomes.length) {
+      const tr = el('tr'); const c = td('這個月還沒有交貨紀錄', 'c'); c.colSpan = unlocked ? 9 : 7;
+      tr.appendChild(c); tr.appendChild(td('', 'act')); ib.appendChild(tr);
+    }
+    // 鎖住時是「出貨明細」，沒有單價、小計、合計金額
+    $('invTitle').textContent = unlocked ? '請款單' : '出貨明細';
+    $('invPrintTitle').textContent = (data.company ? data.company + ' ' : '') + (unlocked ? '請款明細' : '出貨明細');
+    $('periodLabel').textContent = unlocked ? '請款週期：' : '出貨期間：';
+    $('invClientText').textContent = data.client || '';
+    if (document.activeElement !== $('invCompany')) $('invCompany').value = data.company || '';
+    if (document.activeElement !== $('invClient')) $('invClient').value = data.client || '';
+    let invTotal = 0, invBoxes = 0;
+    incomes.forEach((r, i) => {
+      invBoxes += r.boxes;
+      const [, mm, dd] = r.date.split('-').map(Number);
+      const pcs = Math.round(r.boxes * PER_BOX);
+      invTotal += r.amount;
+      const tr = el('tr');
+      tr.append(td(String(i + 1), 'c'), td(r.item + '(' + mm + '/' + dd + ')'),
+        td(plain(r.boxes), 'c'), td('箱', 'c'), td(String(PER_BOX), 'c'), td(String(pcs), 'c'),
+        td(String(r.price), 'r secret'), td(plain(r.amount), 'r secret'));
+      const noteTd = td(r.note ? '(' + r.note + ')' : '', 'note');
+      if (r.lots) noteTd.appendChild(el('span', 'lots', '< ' + r.lots + ' >'));
+      tr.appendChild(noteTd);
+      const act = td('', 'act');
+      const ed = el('button', 'edit', '修改');
+      ed.addEventListener('click', () => openEdit(r));
+      const del = el('button', 'del', '刪除');
+      del.addEventListener('click', () => removeRecord(r.id));
+      act.append(ed, del); tr.appendChild(act);
+      ib.appendChild(tr);
+    });
+    const tot = el('tr', 'total');
+    if (unlocked) {
+      const lbl = td('合　計', 'c'); lbl.colSpan = 7;
+      tot.append(lbl, td(plain(invTotal), 'r'), td(''), td('', 'act'));
+    } else {
+      const lbl = td('合　計', 'c'); lbl.colSpan = 2;
+      tot.append(lbl, td(plain(invBoxes), 'c'), td('箱', 'c'), td(''),
+        td(String(Math.round(invBoxes * PER_BOX)), 'c'), td(''), td('', 'act'));
+    }
+    ib.appendChild(tot);
+
+    // 工單交貨狀況：過去的月份算到月底為止，當月就是到今天的即時數量
+    const monthStart = view + '-01';
+    const monthEnd = view + '-' + pad(lastDay);
+    const isCurrent = view === today.slice(0, 7);
+    const cutoff = isCurrent ? today : monthEnd;
+    $('statusTitle').textContent = '工單交貨狀況（截至 ' + cutoff.replace(/-/g, '/') + (isCurrent ? '，即時' : '') + '）';
+    const sb = $('statusBody'); sb.innerHTML = '';
+    const rows = [...data.orders]
+      .sort((a, b) => (a.openDate || '').localeCompare(b.openDate || '') || a.id - b.id)
+      .map(o => {
+        const inMonth = deliveredBoxes(o.id, monthStart, cutoff);
+        const upto = deliveredBoxes(o.id, null, cutoff);
+        const realUpto = deliveredBoxes(o.id, '0000-01-01', cutoff);   // 不含「之前已交」
+        return { o, inMonth, upto, realUpto, left: o.target - upto };
+      })
+      .filter(({ o, inMonth, realUpto }) => {
+        if (inMonth > 0) return true;                                    // 這個月有交貨，一定要列出來
+        const cd = completionDate(o);
+        if (cd && cd < monthStart) return false;                         // 之前的月份就完成了
+        if (cd && cd <= cutoff) return true;                             // 這個月完成（例如這個月結案）
+        if (realUpto === 0 && o.openDate && o.openDate > cutoff) return false; // 那時還沒開單
+        return true;                                                     // 月底還沒完成
+      });
+    if (!rows.length) {
+      const tr = el('tr'); const c = td('沒有進行中的工單', 'c'); c.colSpan = 6;
+      tr.appendChild(c); sb.appendChild(tr);
+    }
+    rows.forEach(({ o, inMonth, upto, left }) => {
+      const tr = el('tr');
+      const closedBy = o.closed && (!o.closedDate || o.closedDate <= cutoff);
+      tr.append(td(o.lot), td(o.product), td(num(o.target) + ' 箱', 'r'),
+        td(inMonth ? num(inMonth) + ' 箱' : '—', 'r'), td(num(upto) + ' 箱', 'r'),
+        td(left < -0.0001 ? '超交 ' + num(-left) + ' 箱'
+          : left <= 0.0001 ? '0 箱'
+          : closedBy ? '已結案' : num(left) + ' 箱', 'r'));
+      sb.appendChild(tr);
+    });
+
+    // 支出（按實際支出日期）
+    $('expTitle').textContent = prefix + '支出明細';
+    const expenses = inView.filter(r => r.type === 'expense')
+      .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+    const byCat = {};
+    expenses.forEach(r => byCat[r.category] = (byCat[r.category] || 0) + r.amount);
+    const payroll = payrollFor(view);
+    if (seeCost && payroll.total) byCat['薪資'] = (byCat['薪資'] || 0) + payroll.total;
+    const bd = $('breakdown'); bd.innerHTML = '';
+    Object.keys(byCat).sort((a, b) => byCat[b] - byCat[a]).forEach(c => {
+      const d = el('div'); d.append(el('span', null, c), el('span', null, money(byCat[c]))); bd.appendChild(d);
+    });
+    const list = $('expList'); list.innerHTML = '';
+    if (seeCost) Object.entries(payroll.by).forEach(([w, v]) => {   // 工作日誌自動算的薪資（只有 Admin 看得到）
+      if (!v.total) return;
+      const li = el('li');
+      const info = el('div', 'info');
+      const l1 = el('div'); l1.append(el('span', 'tag', '薪資'), el('span', 'date', '工作日誌自動計算'));
+      info.append(l1, el('div', 'rnote', w + '（計件 ' + money(v.piece) + (v.adj ? '，加減項 ' + money(v.adj) : '') + '）'));
+      li.append(info, el('div', 'money expense', '-' + money(v.total)));
+      list.appendChild(li);
+    });
+    if (!expenses.length && !(seeCost && payroll.total)) list.appendChild(el('li', 'empty', '這個月還沒有支出'));
+    expenses.forEach(r => {
+      const li = el('li');
+      const info = el('div', 'info');
+      const l1 = el('div'); l1.append(el('span', 'tag', r.category), el('span', 'date', r.date));
+      info.appendChild(l1);
+      if (r.note) info.appendChild(el('div', 'rnote', r.note));
+      const ed = el('button', 'edit boss-act', '修改');
+      ed.addEventListener('click', () => openEdit(r));
+      const del = el('button', 'del boss-act', '刪除');
+      del.addEventListener('click', () => removeRecord(r.id));
+      li.append(info, el('div', 'money expense', '-' + money(r.amount)), ed, del);
+      list.appendChild(li);
+    });
+
+    // 年度總覽
+    $('yearTitle').textContent = y + ' 年總覽';
+    const yb = $('yearBody'); yb.innerHTML = '';
+    let yi = 0, ye = 0;
+    for (let mo = 1; mo <= 12; mo++) {
+      const ym = y + '-' + pad(mo);
+      const s = totalsFor(ym);
+      yi += s.inc; ye += s.exp;
+      const p = s.inc - s.exp;
+      const tr = el('tr', 'clickable' + (ym === view ? ' current' : ''));
+      tr.append(td(mo + ' 月'),
+        td(s.inc ? money(s.inc) : '—', 'income'),
+        td(s.exp ? money(s.exp) : '—', 'expense'),
+        td(s.inc || s.exp ? money(p) : '—', p >= 0 ? 'income' : 'expense'));
+      tr.addEventListener('click', () => { $('viewMonth').value = ym; render(); });
+      yb.appendChild(tr);
+    }
+    const sum = el('tr', 'sum');
+    sum.append(td('全年合計'), td(money(yi), 'income'), td(money(ye), 'expense'),
+      td(money(yi - ye), yi - ye >= 0 ? 'income' : 'expense'));
+    yb.appendChild(sum);
+
+    // 輸入建議
+    const fill = (id, vals) => {
+      const dl = $(id); dl.innerHTML = '';
+      [...new Set(vals.filter(Boolean))].forEach(v => { const o = el('option'); o.value = v; dl.appendChild(o); });
+    };
+    fill('itemList', data.records.filter(r => r.type === 'income').map(r => r.item));
+    fill('noteList', data.records.map(r => r.note));
+    fill('clientList', data.orders.map(o => o.client));
+    fill('productList', data.orders.map(o => o.product));
+
+    if (mode === 'income') renderPick();
+    renderLogs(view);
+    renderStaff();
+    renderProblems();
+  }
+
+  $('viewMonth').addEventListener('change', render);
+  $('printBtn').addEventListener('click', () => window.print());
+
+  // ---------- 匯入舊資料（電腦版「下載備份」的檔案，只用一次） ----------
+  $('importBtn').addEventListener('click', () => $('importFile').click());
+  $('importFile').addEventListener('change', async e => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    let backup;
+    try { backup = JSON.parse(await f.text()); if (!Array.isArray(backup.records)) throw 0; }
+    catch (err) { alert('這個檔案不是正確的備份檔。'); return; }
+    if (!confirm('要把備份檔的 ' + (backup.orders || []).length + ' 張工單、' + backup.records.length + ' 筆出貨／支出、' +
+      (backup.logs || []).length + ' 筆工作日誌匯入雲端試算表嗎？')) return;
+    if (await cloud('importBackup', { backup })) alert('匯入完成。');
+  });
+
+  // BOSS：試算表裡對不起來的地方
+  function renderProblems() {
+    const p = (cloudInfo.problems || []);
+    $('problemsCard').hidden = !p.length;
+    $('problemsList').innerHTML = '';
+    p.forEach(x => $('problemsList').appendChild(el('li', null, x)));
+  }
+
+  // ---------- 啟動 ----------
+  $('date').value = todayStr();
+  $('lDate').value = todayStr();
+  resetLogForm();
+  $('viewMonth').value = todayStr().slice(0, 7);
+  setMode('income');
+  boot();
+</script>
+</body>
+</html>
